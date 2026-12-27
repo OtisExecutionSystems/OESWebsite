@@ -110,3 +110,9 @@
     text-align: left;
 }
 .eyeball-invitation button:focus-visible { outline: 2px solid #7dd3fc; outline-offset: -3px; }
+.eyeball-chat .eyeball-chat__resource {
+    display: block; margin-top: .65rem; padding: .75rem 1rem;
+    background: #b6ff72; color: #07150e; font-weight: 700;
+    text-align: center; border-radius: .55rem; text-decoration: none;
+}
+.eyeball-chat .eyeball-chat__resource:focus-visible { outline: 3px solid white; outline-offset: 2px }

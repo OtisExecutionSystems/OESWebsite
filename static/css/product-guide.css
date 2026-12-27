@@ -40,3 +40,8 @@
   .guide-brand { width: min(55%, 14rem); justify-self: start; }
   .guide-screens { grid-template-columns: repeat(auto-fit, minmax(min(100%, 10rem), 1fr)); }
 }
+.product-guide { padding-top:calc(var(--oes-anchor-offset, 90px) + 1.25rem) }
+.product-guide .guide-label a { display:inline-flex; align-items:center; min-height:44px }
+.product-guide[data-marketing-page="aquafunded"] header .guide-note:has(strong) {
+    padding:1rem; color:#fff2c5; background:#2e2614; border-left:4px solid #ffd475; border-radius:.35rem
+}

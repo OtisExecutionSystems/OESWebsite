@@ -3,7 +3,7 @@ import re
 
 import rush_and_risk
 from affiliate_registry import (
-    COMMUNITIES, GUIDE_LINKS, GUIDE_URL, MATCH_NOTICE, PRINCIPLES,
+    AQUA_SETUP_URL, COMMUNITIES, GUIDE_LINKS, GUIDE_URL, MATCH_NOTICE, PRINCIPLES,
     affiliate_directory_fact, matching_affiliates,
     public_affiliate_fact,
 )
@@ -280,6 +280,8 @@ def starter_answer(message):
                   + MATCH_NOTICE + ' Match-Trader is the trading platform. Aqua Perps is separate. '
                   'Perpetuals can involve leverage and liquidation. No payout is assured. '
                   + GUIDE_URL + '#aquafunded')
+        if 'perps' not in text or 'funded' in text:
+            answer += '\nStep-by-step setup: ' + AQUA_SETUP_URL
         if 'starter guide' in text or 'registration' in text or 'waitlist' in text:
             answer += '\n' + '\n'.join(e.name + (' early access' if e.slug == 'aquaperps' else '')
                                      + ': ' + GUIDE_LINKS[e.slug] for e in entries)

@@ -63,8 +63,8 @@ class StrictWorkerServer:
         if action == 'connect':
             expected_fields = ({'boot', 'ollama', 'telemetry_version'} if self.telemetry
                                else {'boot', 'ollama'})
-            if (set(body) != expected_fields or (self.telemetry == 'v1'
-                    and body.get('telemetry_version') != 1)):
+            if (set(body) != expected_fields or (self.telemetry in ('v1','v2')
+                    and body.get('telemetry_version') != int(self.telemetry[1]))):
                 raise HTTPError(request.full_url, 409, 'schema', Message(), io.BytesIO())
             result = {'epoch': self.epoch, 'lease': self.lease}
             if self.telemetry:
@@ -477,11 +477,10 @@ class WorkerTests(unittest.TestCase):
     def test_new_worker_falls_back_to_strict_legacy_authenticated_protocol(self):
         worker, server, store, inferred = self._run_against_strict_server(False)
         self.assertEqual([action for action, _ in server.requests],
-                         ['connect', 'connect', 'connect', 'poll'])
-        self.assertEqual(server.requests[0][1]['telemetry_version'], 3)
-        self.assertEqual(server.requests[1][1]['telemetry_version'], 1)
-        self.assertEqual(set(server.requests[2][1]), {'boot', 'ollama'})
-        self.assertEqual(set(server.requests[3][1]), {'epoch', 'boot', 'lease'})
+                         ['connect', 'connect', 'connect', 'connect', 'poll'])
+        self.assertEqual([r[1]['telemetry_version'] for r in server.requests[:3]], [3,2,1])
+        self.assertEqual(set(server.requests[3][1]), {'boot', 'ollama'})
+        self.assertEqual(set(server.requests[4][1]), {'epoch', 'boot', 'lease'})
         self.assertFalse(worker.telemetry_negotiated)
         self.assertEqual(worker.telemetry_ack, [])
         self.assertEqual(len(inferred), 1)
@@ -503,9 +502,14 @@ class WorkerTests(unittest.TestCase):
 
     def test_new_worker_old_v1_server_retains_legacy_analytics(self):
         worker, server, store, inferred = self._run_against_strict_server('v1')
-        self.assertEqual([action for action, _ in server.requests], ['connect', 'connect', 'poll'])
-        self.assertEqual(server.requests[0][1]['telemetry_version'], 3)
-        self.assertEqual(server.requests[1][1]['telemetry_version'], 1)
+        self.assertEqual([action for action, _ in server.requests], ['connect', 'connect', 'connect', 'poll'])
+        self.assertEqual([r[1]['telemetry_version'] for r in server.requests[:3]], [3,2,1])
+        self.assertTrue(worker.telemetry_negotiated)
+        self.assertEqual(len(inferred), 1)
+
+    def test_worker_respects_installed_v2_contract(self):
+        worker, server, _, inferred = self._run_against_strict_server('v2')
+        self.assertEqual([r[1]['telemetry_version'] for r in server.requests[:2]], [3,2])
         self.assertTrue(worker.telemetry_negotiated)
         self.assertEqual(len(inferred), 1)
 

@@ -163,6 +163,26 @@ def public_affiliate_fact(entry):
     return '\n'.join(parts)
 
 
+AQUA_SETUP_URL = SITE_ORIGIN + '/chaseingreen/onboarding/aquafunded'
+
+
+def resource_links(answer):
+    # Only the deterministic referral path can emit actions. Never parse model prose.
+    choices = {AQUA_SETUP_URL: 'AquaFunded step-by-step setup',
+               GUIDE_URL + '#rules': 'Read the 14 principles',
+               GUIDE_URL + '#aquafunded': 'AquaFunded and Match-Trader',
+               GUIDE_URL: 'Trading Starter Guide', HUB_URL: 'Explore all referrals',
+               COMMUNITIES['trading']: 'Join Trading Discord',
+               COMMUNITIES['lottovate']: 'Join Lottovate Discord',
+               GUIDE_LINKS['chaseingreen']: 'Download ChaseINGreen'}
+    for entry in AFFILIATES:
+        choices[entry.share_url] = entry.name + ' referral details'
+        choices[entry.referral_url] = 'Visit ' + entry.name
+        choices[GUIDE_LINKS[entry.slug]] = 'Visit ' + entry.name
+    return [{'href': url, 'label': choices[url]} for url in dict.fromkeys(
+        token.rstrip('.,') for token in answer.split()) if url in choices]
+
+
 def affiliate_directory_fact():
     names = ', '.join(entry.name for entry in AFFILIATES)
     codes = '; '.join(f'{entry.name}: {entry.referral_code}' for entry in AFFILIATES

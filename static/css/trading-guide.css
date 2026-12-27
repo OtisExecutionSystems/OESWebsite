@@ -62,3 +62,51 @@
 .tg nav{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .8rem}
 .inception-film .inception-film__subline{display:block}
 }
+
+/* Persistent first-screen routes, independent of the animation and menu. */
+.trading-shortcuts {
+  padding: .65rem clamp(1rem,5vw,6rem) 1.2rem;
+  background: linear-gradient(108deg,#14251e,#071312 65%);
+  border-bottom: 1px solid #5c8c6c;
+  color: #f4fff4;
+}
+.trading-shortcuts__intro { display:flex; align-items:center; gap:.8rem; margin-bottom:.55rem }
+.trading-shortcuts__intro img { width:4.3rem; height:4.3rem; object-fit:contain; border-radius:50% }
+.trading-shortcuts__intro strong { display:block; font:bold clamp(1.25rem,2vw,2rem)/1.15 Bahnschrift,Arial,sans-serif }
+.trading-shortcuts__intro span { font: .94rem/1.4 Arial,sans-serif; color:#c3dace }
+.trading-shortcuts__intro a { margin-left:auto; padding:.8rem 0; color:#b6ff72; font-weight:bold; white-space:nowrap; text-decoration:underline; text-underline-offset:.23em }
+.trading-shortcuts__actions { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:.65rem }
+.trading-shortcuts__actions a,.tg .platform-cards a.platform-action {
+  box-sizing:border-box; display:flex; align-items:center; justify-content:center;
+  min-height:4.25rem; padding:.7rem .85rem; text-align:center; text-wrap:balance;
+  border:1px solid #96d8aa; border-radius:.6rem; background:#17392d;
+  color:#f6fff9; text-decoration:none; font:800 clamp(.9rem,1.15vw,1.12rem)/1.22 Bahnschrift,Arial,sans-serif;
+}
+.trading-shortcuts__actions a:first-child,.tg .platform-cards a.platform-action { background:#b6ff72; border-color:#b6ff72; color:#08150b }
+.trading-shortcuts .setup-label { display:inline-block }
+.trading-shortcuts__actions a:nth-child(2) { background:#94ebed; border-color:#94ebed; color:#04191a }
+.trading-shortcuts__actions a:nth-child(3) { background:#fed789; border-color:#fed789; color:#231707 }
+.trading-shortcuts__actions a:last-child { background:#262f56; border-color:#a7baff }
+.trading-shortcuts a:hover,.tg .platform-action:hover { filter:brightness(1.14); text-decoration:underline }
+.trading-shortcuts a:focus-visible,.tg .platform-cards a:focus-visible { outline:3px solid white; outline-offset:3px }
+.tg .platform-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,14rem),1fr)); gap:.9rem; margin-top:1.2rem }
+.tg .platform-cards article { display:flex; flex-direction:column; gap:.6rem; padding:1.15rem; border:1px solid #41735b; border-radius:.8rem; background:#0e211d }
+.tg .platform-cards article h3 { font-size:1.35rem; margin:0 }
+.tg .platform-cards article p { font-size:1rem; line-height:1.45; margin:0 0 auto }
+.tg .platform-cards a.platform-action { min-height:3rem; font-size:1rem }
+.tg .platform-cards article a:not(.platform-action) { text-decoration:underline; text-underline-offset:.2em; padding-block:.35rem }
+@media (max-width:1050px) {
+  .trading-shortcuts__actions { grid-template-columns:repeat(6,1fr) }
+  .trading-shortcuts__actions a { grid-column:span 2; min-height:3.5rem }
+  .trading-shortcuts__actions a:nth-child(n+4) { grid-column:span 3 }
+}
+@media (max-width:640px) {
+  .trading-shortcuts { padding:.55rem .9rem 1rem }
+  .trading-shortcuts__intro { gap:.5rem }
+  .trading-shortcuts__intro img { width:2.7rem; height:2.7rem }
+  .trading-shortcuts__intro strong { font-size:clamp(1rem,4.8vw,1.4rem) }
+  .trading-shortcuts__intro span { display:none }
+  .trading-shortcuts__intro a { font-size:.84rem }
+  .trading-shortcuts__actions { display:flex; flex-direction:column; gap:.5rem }
+  .trading-shortcuts__actions a { min-height:3.2rem; font-size:clamp(.85rem,3.88vw,1.08rem); padding:.6rem .4rem }
+}

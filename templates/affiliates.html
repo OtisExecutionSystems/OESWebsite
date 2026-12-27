@@ -14,6 +14,18 @@
         <a href="/trading-starter-guide">New to trading? Start with the guide →</a>
     </header>
 
+    {% if not entry %}
+    <section class="affiliate-group" aria-labelledby="planning-title">
+      <h2 id="planning-title">Trading tools</h2>
+      <div class="affiliate-grid">
+        <article class="affiliate-card" id="chaseingreen"><h3>ChaseINGreen</h3>
+          <p>Plan trades and review your journal on iPhone or iPad.</p>
+          <a class="affiliate-button affiliate-button--primary" href="{{ guide_links.chaseingreen }}" rel="noreferrer" data-product-event="external_product_link_activated" data-product-target="chaseingreen">Download ChaseINGreen ↗</a>
+          <a href="{{ url_for('chaseingreen_onboarding') }}">Onboarding center</a>
+        </article>
+      </div>
+    </section>
+    {% endif %}
     {% for category, entries in groups %}
     <section class="affiliate-group" aria-labelledby="affiliate-category-{{ loop.index }}">
         <h2 id="affiliate-category-{{ loop.index }}">{{ category }}</h2>
@@ -23,7 +35,8 @@
                 <header>
                     <h3 id="{{ item.slug }}-name">{% if not entry %}<a href="{{ url_for('affiliates', slug=item.slug) }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</h3>
                     <p>{{ item.description }}</p>
-                    {% if item.slug == "aquafunded" %}<p><strong>{{ match_notice }}</strong></p>{% endif %}
+                    {% if item.slug == "aquaperps" %}<a href="{{ url_for('trading_guide', _anchor='advanced') }}">Aqua Perps early access and risks</a>{% endif %}
+                    {% if item.slug == "aquafunded" %}<p><strong>{{ match_notice }}</strong></p><a href="{{ url_for('aquafunded_onboarding') }}">AquaFunded step-by-step setup</a>{% endif %}
                 </header>
                 {% if item.referral_code %}
                 <div class="affiliate-field">

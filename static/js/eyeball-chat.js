@@ -326,6 +326,19 @@ export function initializeEyeballChat() {
                         body ||= appendMessage(localeDefinition(locale).strings.eyeball, '');
                         answer += data.text;
                         body.textContent = answer;
+                        if (Array.isArray(data.resources)) {
+                            for (const { href, label } of data.resources) {
+                                const url = new URL(href);
+                                if (url.protocol !== 'https:' || url.username || url.password) continue;
+                                const link = document.createElement('a');
+                                link.className = 'eyeball-chat__resource';
+                                link.href = url.origin === 'https://otisexecutionsystems.com'
+                                    ? url.pathname + url.search + url.hash : url.href;
+                                link.textContent = label;
+                                link.rel = 'noopener noreferrer';
+                                body.append(link);
+                            }
+                        }
                         transcript.scrollTop = transcript.scrollHeight;
                     } else if (kind === 'clarification') {
                         showActivity('answering');

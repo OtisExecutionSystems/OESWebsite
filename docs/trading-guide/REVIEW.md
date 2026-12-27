@@ -1,6 +1,18 @@
 # Trading Starter Guide · Founder review
 
-## December 27 release decision — HOLD
+## Customer entry acceptance
+
+Every customer-facing feature needs an obvious entry appropriate to its importance.
+Start from the homepage in a fresh browser. Verify the primary actions before scrolling,
+follow visible links on desktop and mobile, check the destination and disclosures, and
+save production evidence. A reachable path alone does not pass. Count outbound clicks
+separately from downloads, joins and confirmed conversions.
+
+The visibility revision adds five first-screen actions, eight labeled platform cards,
+direct approved Eyeball links and a collector that negotiates v3, v2, v1 and legacy.
+Verify durable delivery before rollout and check the live collector after deployment.
+
+## Earlier December 27 review of 29db83d — HOLD
 
 The original review below is historical. Do not deploy this candidate.
 The separate approved Gold rollout reached ECS revision 14 with one running task.

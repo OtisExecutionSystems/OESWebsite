@@ -296,7 +296,11 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
 
         def emit(text, chunks=None, done_data=None):
             for chunk in chunks if chunks is not None else (text,):
-                yield ChatEvent('delta', {'text': chunk})
+                data = {'text': chunk}
+                if affiliate_reply and chunk == affiliate_reply:
+                    from affiliate_registry import resource_links
+                    data['resources'] = resource_links(chunk)
+                yield ChatEvent('delta', data)
             duration = min(600000, int((time.monotonic() - request_started) * 1000))
             self.telemetry('response_completed', request_id=request_id,
                            duration_ms=duration, outcome='success')
