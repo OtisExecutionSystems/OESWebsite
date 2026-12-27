@@ -45,9 +45,13 @@ def healthz():
 def home():
     product = request.args.get('product', '')
     share = {
-        'chaseingreen': ('chaseingreen', 'ChaseInGreen bull and bear emblem',
-                         'ChaseInGreen | Otis Execution Systems',
-                         'Explore OES’s trading research and risk planning companion.'),
+        'chaseingreen': (
+            'chaseingreen-gold',
+            'ChaseINGreen gold bull and bear. Trade smarter. Protect profits. Go Gold. Available on the App Store.',
+            'ChaseINGreen | Go Gold',
+            'Explore trade opportunities, pre-trade context, easy-to-read signals and risk management. '
+            'Download ChaseINGreen on the App Store.',
+        ),
         'lottovate': ('lottovate', 'Lottovate app artwork',
                       'Lottovate | Otis Execution Systems',
                       'Explore OES’s lottery assistant, available in public TestFlight beta.'),
