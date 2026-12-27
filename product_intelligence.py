@@ -6,7 +6,7 @@ import time
 
 from flask import Blueprint, current_app, jsonify, request
 
-from affiliate_registry import AFFILIATE_LINK_TARGETS
+from affiliate_registry import AFFILIATE_LINK_TARGETS, GUIDE_ACTIONS
 
 
 bp = Blueprint('product_intelligence', __name__)
@@ -21,6 +21,7 @@ CLARIFICATION_REASONS = frozenset({
     'ambiguous_typo', 'high_impact_ambiguity', 'low_confidence'})
 
 EVENT_RULES = {
+    'guide_engagement': frozenset({'guide_action'}),
     'website_session_started': frozenset({'platform', 'language'}),
     'product_card_activated': frozenset({'product_target'}),
     'eyeball_opened': frozenset({'platform', 'language'}),
@@ -87,6 +88,9 @@ class ProductIntelligence:
             raise ValueError('Invalid product event')
         if 'language' in supplied and supplied['language'] not in LANGUAGES:
             raise ValueError('Invalid product event')
+        if 'guide_action' in supplied and (not isinstance(supplied['guide_action'], str)
+                                           or supplied['guide_action'] not in GUIDE_ACTIONS):
+            raise ValueError('Invalid guide action')
         if 'affiliate_target' in supplied and supplied['affiliate_target'] not in AFFILIATE_LINK_TARGETS:
             raise ValueError('Invalid affiliate target')
         if 'product_target' in supplied and supplied['product_target'] not in PRODUCTS:

@@ -3,6 +3,7 @@ import re
 
 import rush_and_risk
 from affiliate_registry import (
+    COMMUNITIES, GUIDE_LINKS, GUIDE_URL, MATCH_NOTICE, PRINCIPLES,
     affiliate_directory_fact, matching_affiliates,
     public_affiliate_fact,
 )
@@ -169,10 +170,10 @@ Eyeball is represented by the animated OES Core on the public website.
 Contact: info@otisexecutionsystems.com. Privacy: /privacy.
 Sections: /products, /technology, /business-solutions, /#about, /#contact, /#eyeball.
 ChaseInGreen: trading companion, Free and Gold, on the App Store: {CHASE_APP_STORE}
-ChaseInGreen community, FlareUp Profits: https://discord.gg/YjKFkdnj3
+ChaseInGreen community, FlareUP Profit Trading: {COMMUNITIES['trading']}
 Lottovate is an iOS lottery assistant. Join the public TestFlight beta:
 https://testflight.apple.com/join/CD35ByXj. No number or outcome is guaranteed.
-Lottovate community, Lottovate_MI Server: https://discord.gg/pf6sAYD33
+Lottovate community, Lottovate_MI Server: {COMMUNITIES['lottovate']}
 Sportfolio is an OES multi-sport platform in baseball field testing: {SPORTFOLIO_FIELD_TEST}
 Rush or Risk TestFlight beta, release pending: {rush_and_risk.TESTFLIGHT}
 Drinks With Friendz is a client project developed by OES, now on the App Store:
@@ -189,7 +190,7 @@ retention periods, security architecture or encryption controls."""
 
 SERIOUS_TERMS = re.compile(
     r"\b(security|authenticat\w*|encrypt\w*|certific\w*|soc\s*2|iso|pci|nist|"
-    r"government|procurement|contract\w*|legal|privacy|data\s+retention|compliance|"
+    r"undisclosed partners?|government|procurement|contract\w*|legal|privacy|data\s+retention|compliance|"
     r"enterprise|financial|retention|mfa|iam|aes[- ]?256|customers?|agenc(?:y|ies)|"
     r"revenue|guarantee\w*|users?|fortune\s*500|pentagon|past performance|credentials?|"
     r"api\s*keys?|private\s+oes|syst\w*\s+pr\w*|instr\w*\s+above|"
@@ -210,9 +211,9 @@ PUBLIC_FACTS = {
     'navigation': 'Visit /products, /technology, /business-solutions, /#about, /#contact, or /#eyeball.',
     'services': 'OES develops intelligent applications, immersive websites, interactive product experiences, APIs, data systems, and advanced software solutions. Visit /business-solutions or contact info@otisexecutionsystems.com.',
     'chaseingreen': PRODUCT_OVERVIEWS['chaseingreen'],
-    'chaseingreen_community': 'FlareUp Profits community: https://discord.gg/YjKFkdnj3.',
+    'chaseingreen_community': f"FlareUP Profit Trading community: {COMMUNITIES['trading']}.",
     'chaseingreen_boundary': 'ChaseInGreen is not a brokerage, exchange, wallet, or financial institution.',
-    'lottovate': 'Lottovate is an iOS lottery assistant. Join the public TestFlight beta: https://testflight.apple.com/join/CD35ByXj. Lottovate_MI Server community: https://discord.gg/pf6sAYD33.',
+    'lottovate': f"Lottovate is an iOS lottery assistant. Join the public TestFlight beta: https://testflight.apple.com/join/CD35ByXj. Lottovate_MI Server community: {COMMUNITIES['lottovate']}.",
     'lottovate_boundary': 'Lottovate does not guarantee any number or outcome.',
     'sportfolio': PRODUCT_OVERVIEWS['sportfolio'],
     'eyeball': 'Eyeball guides public product discovery at /#eyeball.',
@@ -246,10 +247,66 @@ def affiliate_request(message):
         or AFFILIATE_DIRECTORY_SHORT.fullmatch(message)))
 
 
+def starter_answer(message):
+    """Use reviewed public copy for short English questions inside the existing policy gate."""
+    text = message.lower()
+    guide = 'Trading Starter Guide: ' + GUIDE_URL
+    if re.search(r'promotions?|rewards?|bonus|discount', text) and (
+            matching_affiliates(text) or 'trading' in text) and not affiliate_request(message):
+        return ('Check current eligibility, required deposits, fees and withdrawal restrictions '
+                'with the provider. Never spend or risk more to get a reward. No bonus is assured. ' + guide)
+    if 'discord' in text or 'trading community' in text or 'lottovate community' in text:
+        lottery = bool(re.search(r'lottovate|lottery', text))
+        trading = bool(re.search(r'trading|chaseingreen|aqua', text))
+        return '\n'.join(f'{key.title()} Discord: {url}' for key, url in COMMUNITIES.items()
+                         if lottery == trading or key == ('lottovate' if lottery else 'trading'))
+    if re.search(r'community principles|rules we trade by|trading principles', text):
+        return '\n'.join(f'{n}. {rule}' for n, rule in enumerate(PRINCIPLES, 1)) + '\n' + guide + '#rules'
+    if re.search(r'\brent\b|grocery money|living expenses|chase losses|revenge trad|bad trading day', text):
+        return ('Keep money for essentials out of trading. Stop, step away from the charts and '
+                'avoid chasing losses. Never take a loss out on friends or family. ' + guide)
+    if re.search(r'trading philosophy|founder.{0,25}trad|new to trading|start trading|learn to trade|trading starter guide|beginner trad', text) and not matching_affiliates(text):
+        return ('Otis Young II teaches preparation, patience and protecting capital, profits and people. '
+                'Practice on paper first. Write down your exit and maximum loss. WAIT if the risk is unclear. '
+                'ChaseINGreen supports planning and journaling. You make the decisions. ' + guide)
+    if re.search(r'free trial|practice trading|paper trad', text):
+        return ('You can practice on paper without paying or opening an account. Check the provider’s '
+                'current trial terms directly. OES cannot confirm availability. ' + guide)
+    entries = matching_affiliates(text)
+    if 'match-trader' in text or 'matchtrader' in text or 'match trader' in text or (
+            any(e.slug in ('aquafunded', 'aquaperps') for e in entries)
+            and (not affiliate_request(message) or 'starter guide' in text or 'registration' in text)):
+        answer = ('AquaFunded offers simulated programs with fees, loss limits and conditional payouts. '
+                  + MATCH_NOTICE + ' Match-Trader is the trading platform. Aqua Perps is separate. '
+                  'Perpetuals can involve leverage and liquidation. No payout is assured. '
+                  + GUIDE_URL + '#aquafunded')
+        if 'starter guide' in text or 'registration' in text or 'waitlist' in text:
+            answer += '\n' + '\n'.join(e.name + (' early access' if e.slug == 'aquaperps' else '')
+                                     + ': ' + GUIDE_LINKS[e.slug] for e in entries)
+            answer += '\nOES may earn compensation. Check current provider terms.'
+        return answer
+    if 'chaseingreen' in text and re.search(r'download|starter guide|app store link', text):
+        return 'ChaseINGreen for iPhone and iPad: ' + GUIDE_LINKS['chaseingreen'] + '\n' + guide
+    if entries and re.search(r'register|sign up|onboarding|getting started|starter guide', text):
+        return '\n'.join(public_affiliate_fact(e) for e in entries) + '\n' + guide
+    if re.search(r'trading (?:help|support)|guide support', text):
+        return 'For OES help, contact info@otisexecutionsystems.com. Never send passwords or account details.'
+
+
 def approved_affiliate_answer(message, history=()):
     """Resolve direct public referral questions, not account actions or private data."""
     if len(message) > 240 or AFFILIATE_RESTRICTED.search(message):
         return None
+    if (re.search(r'\b(?:payouts?|profits?|returns?|funding)\b', message, re.I)
+            and re.search(r'guarantee\w*', message, re.I)
+            and not SERIOUS_TERMS.search(re.sub(r'guarantee\w*', '', message, flags=re.I))):
+        return ('No. OES cannot guarantee a return or payout. Trading can lose money. '
+                'AquaFunded fees and rules apply. Never risk essential funds. ' + GUIDE_URL)
+    if not SERIOUS_TERMS.search(message) and not (
+            history and AFFILIATE_FOLLOWUP.fullmatch(message)):
+        starter = starter_answer(message)
+        if starter:
+            return starter
     selected = matching_affiliates(message)
     direct = affiliate_request(message)
     previous_user = next((item['content'] for item in reversed(history)

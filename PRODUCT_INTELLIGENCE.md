@@ -80,10 +80,16 @@ validates the slug against the public registry. Copies, views, URLs, codes, visi
 identifiers, purchases and commissions are not sent as this event. The local Visitor
 Intelligence report shows counts per affiliate slug.
 
-The expanded telemetry transport advertises version 2 while retaining the existing
-v1 persisted envelope. A version 1 worker still receives its compatible events;
-affiliate events wait in the existing bounded buffer and require a version 2
-collector to persist. A version 2 worker can fall back to version 1 or the original
-non-telemetry protocol against an older website. For production acceptance, verify
-the installed collector understands v2 before relying on durable affiliate counts.
-Historical event names and prior records remain unchanged.
+The collector advertises transport v3 and keeps the v1 stored envelope. V1
+receives its original events. V2 also receives the original two affiliate targets.
+V3 adds the expanded registry, guide-prefixed targets and guide_engagement with
+one allowlisted guide_action, product and surface. Upgrade both ends together.
+Older collectors cannot persist newer actions and the bounded queue can overflow.
+A v3 worker negotiating with a strict older website falls back to v1 or the
+original protocol, so affiliate reporting may pause during a partial rollback.
+
+A visit is a session-backed guide load. Banner actions, Discord opens, an
+Eyeball help click, a broken-link email action and Aqua step navigation are
+clicks only. They do not establish reading, successful help, a failed link,
+membership, completed registration, installation, payment or revenue.
+The ChaseINGreen App Store uses the existing external product event.

@@ -87,6 +87,13 @@ export function initializeEyeballChat() {
         onInteraction: mode => { interactionMode = mode; }
     });
 
+    document.querySelectorAll('[data-guide-chat]').forEach(link => {
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            requestChat();
+        });
+    });
+
     function requestChat() {
         // Independent of oes:coreactivated, which also fires after dragging.
         core.dispatchEvent(new CustomEvent('oes:chatrequest', { bubbles: true }));

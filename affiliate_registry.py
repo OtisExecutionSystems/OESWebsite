@@ -20,6 +20,7 @@ TRADING_NOTICE = (
 )
 CATEGORIES = (
     ('trading', 'Trading platforms'),
+    ('rewards', 'Health and activity rewards'),
     ('technology', 'Software and technology'),
 )
 
@@ -74,12 +75,63 @@ AFFILIATES = (
         referral_url='https://www.aquafunded.com/?afmc=121w',
         aliases=('aqua funded', 'aqua-funded'),
     ),
+    Affiliate('ibkr', 'Interactive Brokers', 'trading',
+              'Brokerage accounts for investing.', referral_url='https://ibkr.com/referral/otis927', aliases=('ibkr',)),
+    Affiliate('robinhood', 'Robinhood', 'trading',
+              'Brokerage accounts for investing.', referral_url='https://join.robinhood.com/hood-aa2613ce4', aliases=()),
+    Affiliate('kraken', 'Kraken', 'trading',
+              'Cryptocurrency exchange.', referral_url='https://invite.kraken.com/JDNW/i82lx1s7', aliases=()),
+    Affiliate('crypto-com', 'Crypto.com', 'trading',
+              'Crypto.com App for digital assets.', referral_url='https://crypto.com/app/c638s2bnvz', aliases=('crypto com',)),
+    Affiliate('evidation', 'Evidation', 'rewards',
+              'Health and activity rewards, separate from trading.', referral_url='https://my.evidation.com/refer/RXNmrD9y', aliases=()),
 )
 AFFILIATE_BY_SLUG = {entry.slug: entry for entry in AFFILIATES}
 if len(AFFILIATE_BY_SLUG) != len(AFFILIATES):
     raise ValueError('Duplicate affiliate slug')
 # Includes only entries with a referral destination, not usernames-only entries.
 AFFILIATE_LINK_TARGETS = frozenset(entry.slug for entry in AFFILIATES if entry.referral_url)
+
+
+# Starter Guide attribution is distinct from the website hub.
+GUIDE_URL = SITE_ORIGIN + '/trading-starter-guide'
+GUIDE_LINKS = {entry.slug: entry.referral_url for entry in AFFILIATES}
+GUIDE_LINKS.update({
+    'chaseingreen': 'https://apps.apple.com/us/app/chaseingreen/id6770096789',
+    'aquafunded': 'https://www.aquafunded.com/?afmc=1225',
+    'aquaperps': 'https://perps.aquafunded.com/?_gl=1*1p9d10e*_gcl_au*NjU1MzU4NjEuMTc5NTYyNTQxNi4xNDkzMjg4MjcyLjE3OTU4NDYxNzcuMTc5NTg0NjE3Ng',
+})
+# Verified with Discord's public invite API 2026-12-27. Expirations in UTC.
+COMMUNITIES = {
+    'trading': 'https://discord.gg/BNMyhZjJq',  # 2027-01-26 17:03:24
+    'lottovate': 'https://discord.gg/eRJBsPsRN',  # 2027-01-26 17:04:13
+}
+MATCH_NOTICE = ('For OES onboarding, select Match-Trader only at AquaFunded checkout. '
+                'If it is unavailable, stop before paying and ask AquaFunded support.')
+PRINCIPLES = (
+    'Protect your capital.',
+    'Protect your profits.',
+    'Never trade money required for essential living expenses.',
+    'Reduce unnecessary risk.',
+    'Never chase losses.',
+    'Never increase exposure without a defined plan.',
+    'Understand the rules before participating.',
+    'Take advantage of legitimate rewards when financially appropriate.',
+    'Control your emotions on and off the charts.',
+    'Never punish friends or family for a bad trading day.',
+    'Ask questions when you do not understand something.',
+    'Know when to WAIT.',
+    'Accept responsibility for your decisions.',
+    'Never stop learning.',
+)
+
+
+AFFILIATE_LINK_TARGETS |= frozenset('guide-' + slug for slug in AFFILIATE_BY_SLUG)
+GUIDE_ACTIONS = frozenset({
+    'visit', 'banner', 'banner-start', 'trading-discord', 'lottovate-discord',
+    'eyeball-help', 'aqua-start', 'broken-link-report',
+    *(f'aqua-{i}' for i in range(1, 9)),
+})
 
 
 def affiliate_groups(entries=AFFILIATES):
@@ -91,6 +143,8 @@ def affiliate_groups(entries=AFFILIATES):
 def public_affiliate_fact(entry):
     """One source for page data and Eyeball's approved factual answers."""
     parts = [f'{entry.name} — {entry.description}']
+    if entry.slug == 'aquafunded':
+        parts.append(MATCH_NOTICE)
     if entry.referral_code:
         parts.append(f'Referral code: {entry.referral_code}.')
     else:

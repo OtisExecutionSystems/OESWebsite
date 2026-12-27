@@ -49,7 +49,7 @@ class AffiliateTests(unittest.TestCase):
         page = hub.get_data(as_text=True)
         self.assertIn(AQUAPERPS_URL, page)
         self.assertIn(AQUAFUNDED_URL, page)
-        self.assertEqual(page.count(AFFILIATE_DISCLOSURE), 2)
+        self.assertEqual(page.count(AFFILIATE_DISCLOSURE), len(AFFILIATE_BY_SLUG))
         self.assertIn('value="oessystems01"', page)
         self.assertIn('data-affiliate-target="aquaperps"', page)
         self.assertIn('data-affiliate-target="aquafunded"', page)

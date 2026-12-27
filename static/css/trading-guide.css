@@ -1,0 +1,59 @@
+.starter-banner,.tg{--mint:#b6ff72;--line:#344d43;--ink:#f3faf6;--copy:#c4d6ce;color:var(--ink);background:#060e0d;font:400 1.05rem/1.65 "Segoe UI",Arial,sans-serif;overflow-wrap:anywhere}
+.tg{padding:82px max(5vw,calc((100% - 1140px)/2)) 4rem;background:radial-gradient(ellipse 80% 540px at 75% 240px,#183625,transparent),#060e0d}
+.tg-hero,.starter-banner{display:grid;grid-template-columns:1.65fr 1fr;align-items:center;gap:2vw;padding:clamp(3rem,6vw,6rem) 0}
+.starter-banner{padding-inline:7vw;background:radial-gradient(ellipse at 78% 50%,#183625,transparent 55%),#060e0d;scroll-margin-top:80px}
+.starter-banner img,.tg-hero img{display:block;width:100%;height:auto;mix-blend-mode:screen}
+.starter-banner h2,.tg h1,.tg h2,.tg h3{font:700 clamp(2rem,4vw,3.65rem)/1.04 Bahnschrift,"Segoe UI",sans-serif;letter-spacing:-.045em;color:var(--ink);margin:.6rem 0 1.4rem;text-wrap:balance}
+.starter-banner h2{font-size:clamp(2rem,4.65vw,5rem)}
+.tg h1{font-size:clamp(3rem,7.6vw,6.8rem);line-height:.97}
+.tg h3{font-size:clamp(1.55rem,2.4vw,2rem)}
+.tg em,.starter-banner em{font-style:normal;color:var(--mint)}
+.tg p,.starter-banner p,.tg li{color:var(--copy);max-width:73ch;margin:.7em 0}
+.tg strong,.starter-banner strong{color:var(--ink)}
+.tg .tg-kicker,.starter-banner .tg-kicker{font:700 .86rem/1.5 Consolas,monospace;letter-spacing:.13em;text-transform:uppercase;color:var(--mint);margin:0 0 1rem}
+.tg-hero p,.starter-banner p{font-size:1.2rem;max-width:54ch}
+.tg a,.starter-banner a,.tg summary,.inception-film .starter-jump{color:#bcff89;text-decoration:underline;text-underline-offset:.24em;cursor:pointer;font-weight:600}
+.inception-film .starter-jump{font-size:.82rem}
+.tg-actions,.tg nav{display:flex;gap:1rem 1.4rem;align-items:center;flex-wrap:wrap;margin-top:1.6rem;font-size:1rem}
+.tg-actions .tg-primary{display:inline-block;padding:.8rem 1.1rem;background:var(--mint);color:#0a160a;font:700 1rem/1.35 "Segoe UI",sans-serif;border:0;border-radius:5px;cursor:pointer;text-decoration:none}
+.tg a:hover,.starter-banner a:hover,.tg summary:hover{color:white}
+.tg-actions .tg-primary:hover{background:white;color:#0a160a}
+.tg :focus-visible,.starter-banner :focus-visible{outline:3px solid #ffcc66;outline-offset:5px}
+.tg nav{display:grid;grid-template-columns:repeat(4,1fr);margin:0;border-block:1px solid var(--line);padding:1.3rem 0;gap:.6rem 1.6rem}
+.tg nav a{text-decoration:none;color:var(--ink);font-size:.94rem}
+.tg nav a:hover{text-decoration:underline}
+.tg section{padding:clamp(2.7rem,5vw,4.6rem) 0;border-bottom:1px solid var(--line)}
+.tg [id]{scroll-margin-top:105px}
+.tg-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(1rem,2vw,2rem);margin-top:1.6rem}
+.tg article,.tg aside{background:#0d1b17;border:1px solid var(--line);border-radius:12px;padding:clamp(1.15rem,2.3vw,2rem)}
+.tg article{display:flex;flex-direction:column;align-items:start}
+.tg article .tg-note{margin-top:auto;padding-top:1.2rem}
+.tg article .tg-actions{margin-top:.6rem}
+.tg aside{margin:2rem 0;border-left:4px solid var(--mint)}
+.tg aside p{margin-bottom:0}
+.tg .tg-warning{border-color:#ecbc60;background:#241f15}
+.tg-warning strong{font-size:1.35rem;color:#ffdc90}
+.tg .tg-setup{font-size:1.25rem;display:inline-block;margin:1rem 0}
+.tg blockquote{font:600 clamp(1.55rem,2.6vw,2.25rem)/1.23 Bahnschrift,sans-serif;color:var(--mint);margin:.35em 0 1em}
+.tg ol{list-style:decimal;padding-left:1.5rem;max-width:76ch}
+.tg li{padding-left:.35rem}
+.tg li::marker{color:var(--mint);font:700 1rem Consolas,monospace}
+.tg .tg-rules{columns:2;column-gap:3rem;max-width:none;list-style:decimal-leading-zero;margin:1.8rem 0;padding-left:2rem}
+.tg-rules li{break-inside:avoid;margin:0;padding:.8rem 0 .8rem .45rem;border-bottom:1px solid var(--line);color:var(--ink)}
+.tg details{margin-top:1.2rem}
+.tg .tg-note{font-size:.95rem;color:#bdcfc5;margin-top:1.6rem}
+@media(max-width:760px){
+.tg-grid,.tg-hero,.starter-banner{grid-template-columns:1fr}
+.tg .tg-rules{columns:1}
+.tg-hero,.starter-banner{position:relative;padding-block:2.5rem}
+.tg-hero img,.starter-banner img{position:absolute;width:clamp(58px,17vw,100px);right:0;top:1rem}
+.starter-banner img{right:6vw}
+.tg-hero h1,.starter-banner h2{margin-top:2.4rem}
+.tg-hero h1{font-size:clamp(2.5rem,12vw,5rem)}
+.starter-banner h2{font-size:clamp(1.8rem,8.4vw,3.6rem)}
+.tg-hero p,.starter-banner p{font-size:1.04rem}
+.tg-actions{gap:1rem}
+.tg-actions a,.tg nav a{padding-block:.4rem}
+.tg nav{display:grid;grid-template-columns:1fr 1fr;gap:.35rem .8rem}
+.inception-film .inception-film__subline{display:block}
+}

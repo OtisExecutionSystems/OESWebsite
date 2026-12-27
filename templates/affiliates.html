@@ -11,6 +11,7 @@
         {% if entry %}<a class="affiliate-hub__back" href="{{ url_for('affiliates') }}">← All affiliates &amp; referrals</a>{% endif %}
         <h1>{% if entry %}{{ entry.name }} referral{% else %}Affiliate &amp; Referral Hub{% endif %}</h1>
         <p>Find and share referral links, codes and public trading usernames approved by the OES founder.</p>
+        <a href="/trading-starter-guide">New to trading? Start with the guide →</a>
     </header>
 
     {% for category, entries in groups %}
@@ -22,6 +23,7 @@
                 <header>
                     <h3 id="{{ item.slug }}-name">{% if not entry %}<a href="{{ url_for('affiliates', slug=item.slug) }}">{{ item.name }}</a>{% else %}{{ item.name }}{% endif %}</h3>
                     <p>{{ item.description }}</p>
+                    {% if item.slug == "aquafunded" %}<p><strong>{{ match_notice }}</strong></p>{% endif %}
                 </header>
                 {% if item.referral_code %}
                 <div class="affiliate-field">

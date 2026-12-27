@@ -2,6 +2,7 @@ import os
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 import rush_and_risk
+from affiliate_registry import COMMUNITIES, GUIDE_LINKS, MATCH_NOTICE, PRINCIPLES
 from affiliate_registry import AFFILIATE_BY_SLUG, affiliate_groups, TRADING_NOTICE
 from chat import init_chat
 from product_intelligence import init_product_intelligence
@@ -27,6 +28,7 @@ AQUAFUNDED_WEBSITE = AFFILIATE_BY_SLUG["aquafunded"].referral_url
 @app.context_processor
 def inject_public_site_status():
     return {
+        "communities": COMMUNITIES, "guide_links": GUIDE_LINKS, "match_notice": MATCH_NOTICE,
         "site_status_updated": app.config["SITE_STATUS_UPDATED"],
         "openai_ads_pixel_id": app.config["OPENAI_ADS_PIXEL_ID"],
         "inception_badge": (OFFICIAL_INCEPTION_BADGE if os.path.isfile(
@@ -81,6 +83,20 @@ def home():
 def products():
     return render_template("products.html", rush=rush_and_risk,
                            sportfolio_web_url=app.config["SPORTFOLIO_WEB_URL"])
+
+
+@app.get("/community/<name>")
+def community(name):
+    if name not in COMMUNITIES:
+        abort(404)
+    return redirect(COMMUNITIES[name])
+
+
+@app.get("/trading-starter-guide")
+def trading_guide():
+    return render_template("trading_guide.html", principles=PRINCIPLES,
+                           affiliates=AFFILIATE_BY_SLUG,
+                           social_image=("chaseingreen", "ChaseINGreen bull and bear emblem"))
 
 
 @app.get("/affiliates")
@@ -151,7 +167,9 @@ def chaseingreen_onboarding():
 
 @app.get('/chaseingreen/onboarding/aquafunded')
 def aquafunded_onboarding():
-    return render_template('aquafunded_onboarding.html', affiliate_url=AQUAFUNDED_WEBSITE,
+    return render_template('aquafunded_onboarding.html', affiliate_url=(
+        GUIDE_LINKS['aquafunded'] if request.args.get('source') == 'guide' else AQUAFUNDED_WEBSITE),
+                           starter=request.args.get('source') == 'guide',
                            social_image=('chaseingreen', 'ChaseInGreen bull and bear emblem'))
 
 

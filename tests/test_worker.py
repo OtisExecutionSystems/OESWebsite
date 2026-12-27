@@ -478,7 +478,7 @@ class WorkerTests(unittest.TestCase):
         worker, server, store, inferred = self._run_against_strict_server(False)
         self.assertEqual([action for action, _ in server.requests],
                          ['connect', 'connect', 'connect', 'poll'])
-        self.assertEqual(server.requests[0][1]['telemetry_version'], 2)
+        self.assertEqual(server.requests[0][1]['telemetry_version'], 3)
         self.assertEqual(server.requests[1][1]['telemetry_version'], 1)
         self.assertEqual(set(server.requests[2][1]), {'boot', 'ollama'})
         self.assertEqual(set(server.requests[3][1]), {'epoch', 'boot', 'lease'})
@@ -504,7 +504,7 @@ class WorkerTests(unittest.TestCase):
     def test_new_worker_old_v1_server_retains_legacy_analytics(self):
         worker, server, store, inferred = self._run_against_strict_server('v1')
         self.assertEqual([action for action, _ in server.requests], ['connect', 'connect', 'poll'])
-        self.assertEqual(server.requests[0][1]['telemetry_version'], 2)
+        self.assertEqual(server.requests[0][1]['telemetry_version'], 3)
         self.assertEqual(server.requests[1][1]['telemetry_version'], 1)
         self.assertTrue(worker.telemetry_negotiated)
         self.assertEqual(len(inferred), 1)

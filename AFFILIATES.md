@@ -4,10 +4,12 @@ Review candidate: /affiliates. Individual entries have permanent
 `/affiliates/<slug>` URLs, e.g. /affiliates/aquaperps. No new service or database.
 The site uses the same navigation, footer, hosting and OES design.
 
+See [Trading Starter Guide acceptance](docs/trading-guide/REVIEW.md) for channel routing and verification.
+
 ## Maintain the registry
 
 Edit `affiliate_registry.py`. Add an `Affiliate` entry once, with a unique stable
-slug, platform name, category (`trading` or `technology`), an approved description,
+slug, platform name, category (`trading`, `rewards` or `technology`), an approved description,
 and at least one founder-approved public referral code, HTTPS URL or public username.
 Optional fields are omitted from the page when not supplied; unpublished links are
 never fabricated. Keep provider-specific aliases distinct. Do not replace a live
@@ -21,7 +23,7 @@ amount, eligibility, partner claim or other trading benefit is asserted.
 Run the focused affiliate tests and website suite before publishing changes.
 Affiliate analytics use the existing bounded telemetry transport. See
 [PRODUCT_INTELLIGENCE.md](PRODUCT_INTELLIGENCE.md#affiliate-referral-clicks).
-A v2-compatible collector is needed to persist the new events; updating a local
+A v3-compatible collector is needed to persist the new events; updating a local
 collector during a production release is a separate operational step. Do not
 deploy this GitHub review candidate or change AWS infrastructure without founder
 approval.

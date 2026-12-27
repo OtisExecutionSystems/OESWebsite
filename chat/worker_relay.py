@@ -66,6 +66,10 @@ class TelemetryBuffer:
                 # Old collectors must continue receiving their supported events.
                 if version < 2 and event['event_type'] in V2_EVENT_TYPES:
                     continue
+                if version < 3 and (event['event_type'] == 'guide_engagement' or (
+                        event['event_type'] == 'affiliate_link_activated' and
+                        event['dimensions']['affiliate_target'] not in ('aquafunded', 'aquaperps'))):
+                    continue
                 encoded = canonical(event)
                 addition = len(encoded) + (1 if result else 0)
                 if len(result) >= MAX_BATCH_EVENTS or size + addition > MAX_BATCH_BYTES:
@@ -168,7 +172,7 @@ class WorkerRelay:
         if action == 'connect':
             if set(body) not in ({'boot', 'ollama'}, {'boot', 'ollama', 'telemetry_version'}):
                 raise RelayError('Invalid connect fields')
-            if type(body.get('telemetry_version', 1)) is not int or body.get('telemetry_version', 1) not in (1, TELEMETRY_TRANSPORT_VERSION):
+            if type(body.get('telemetry_version', 1)) is not int or body.get('telemetry_version', 1) not in (1, 2, TELEMETRY_TRANSPORT_VERSION):
                 raise RelayError('Invalid telemetry version')
         elif action == 'poll':
             if set(body) not in (common, common | {'telemetry_ack'}):

@@ -17,7 +17,7 @@ chase.status = "Live on the App Store";
 chase.description = "See market context, plan risk and keep a clearer record of your decisions—all in one trading companion. ChaseInGreen is not a brokerage, exchange, wallet or financial institution.";
 chase.actions = [
   { label: "Get ChaseINGreen on the App Store", href: CHASE_APP_STORE_URL, primary: true },
-  { label: "Join ChaseInGreen Discord", href: "https://discord.gg/YjKFkdnj3" },
+  { label: "Join ChaseInGreen Discord", href: "/community/trading" },
   { label: "ChaseInGreen Privacy Policy", href: "/privacy" },
 ];
 chase.note = "Start on Free ($0). As of December 9, 2026, the U.S. App Store lists Gold at $14.99/month or $149.99/year. Yearly saves $29.89 compared with 12 monthly payments at those prices. Check the App Store for the price in your storefront before subscribing. Gold renews automatically unless canceled in your Apple Account subscription settings. Trading involves risk. ChaseINGreen supports research and planning; it does not guarantee outcomes.";
@@ -59,6 +59,9 @@ const escapeHtml = (value) => String(value).replace(/[&<>"]/g, (character) => ({
 const external = (href = "") => href.startsWith("http") ? ' target="_blank" rel="noopener noreferrer"' : "";
 const analyticsAttributes = (action, product) => {
   if (!action.href || !product) return "";
+  if (action.href.startsWith("/community/")) {
+    return ` data-product-event="guide_engagement" data-guide-action="${escapeHtml(action.href.split("/").pop())}-discord"`;
+  }
   const event = action.href.includes("testflight.apple.com") ? "testflight_link_activated"
     : action.href === SPORTFOLIO_URL ? "web_app_link_activated"
       : action.href.startsWith("mailto:") ? "contact_action_activated"

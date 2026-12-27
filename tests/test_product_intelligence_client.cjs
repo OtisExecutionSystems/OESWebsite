@@ -10,6 +10,11 @@ const assert = require('node:assert/strict');
     assert.equal(module.platformCategory(900), 'tablet');
     assert.equal(module.platformCategory(1200), 'desktop');
 
+    const guide = {event:'guide_engagement', guideAction:'aqua-8'};
+    assert.deepEqual(module.productEventPayload(guide),
+        {event:'guide_engagement', dimensions:{guide_action:'aqua-8'}});
+    assert.equal(module.validProductEvent({...guide, guideAction:'aqua-9'}), false);
+    assert.equal(module.validProductEvent({...guide, href:'https://example.com'}), false);
     const element = { closest: selector => selector === '[data-product-event]' ? {
         dataset: { productEvent:'testflight_link_activated', productTarget:'chaseingreen' }
     } : null };
