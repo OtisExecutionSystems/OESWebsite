@@ -29,6 +29,7 @@ class Intelligence(ttk.Frame):
         self.balance = tk.StringVar()
         self.limits = tk.StringVar()
         self.summary = tk.StringVar()
+        self.report = tk.StringVar()
         title = ttk.Frame(self)
         title.pack(fill='x')
         ttk.Label(title, text='Eyeball  /  Intelligence', font=('Segoe UI', 16, 'bold')).pack(side='left')
@@ -39,6 +40,7 @@ class Intelligence(ttk.Frame):
         ttk.Label(self, textvariable=self.balance, font=('Segoe UI', 10, 'bold')).pack(anchor='w', pady=(10,2))
         ttk.Label(self, textvariable=self.limits).pack(anchor='w', pady=(0,8))
         ttk.Label(self, textvariable=self.summary).pack(anchor='w', pady=(0,6))
+        ttk.Label(self,textvariable=self.report).pack(anchor='w',pady=(0,6))
         for provider, model in [('Ollama','llama3.2'), ('OpenAI',MODEL)]:
             box = ttk.LabelFrame(self, text=f'  {provider}    ·    {model}  ', padding=7)
             box.pack(fill='x',pady=3)
@@ -95,6 +97,9 @@ class Intelligence(ttk.Frame):
                 s=settings(db)
                 count,held,spent=totals(db)
                 usage=db.execute('SELECT provider, sum(input), sum(output) FROM calls GROUP BY provider').fetchall()
+                posted = None
+                if db.execute("SELECT 1 FROM sqlite_master WHERE name='project_readings' AND type='table'").fetchone():
+                    posted = db.execute('SELECT * FROM project_readings ORDER BY at DESC LIMIT 1').fetchone()
                 live = db.execute('SELECT remaining,until FROM canary').fetchone() if canary_open(db) else None
                 rows=db.execute('SELECT * FROM calls ORDER BY id DESC LIMIT 12').fetchall()
             self.mode.set(s['mode'])
@@ -102,6 +107,11 @@ class Intelligence(ttk.Frame):
                              + '   |   Est. credit after local use ' + usd(s['credit']-spent))
             date=lambda x:datetime.fromtimestamp(x).strftime('%b %d %H:%M')
             gate='Enabled' if allowed(s,count,held,time.time()) else 'Blocked'
+            if posted:
+                hosted_tokens = next(((i or 0)+(o or 0) for p,i,o in usage if p=='OpenAI'),0)
+                gap = hosted_tokens - (posted['tokens']-posted['baseline_tokens'])
+                requests = count - (posted['requests']-posted['baseline_requests'])
+                self.report.set(f"Project snapshot {date(posted['at'])}   |   {posted['requests']} calls / {posted['tokens']:,} tokens   |   local minus posted change   {requests:+} calls / {gap:+,} tokens")
             self.release.set(('Production public questions   |   ' + str(live[0]) + ' hosted attempts left until ' + date(live[1]))
                              if live and gate=='Enabled' and s['mode']!='Ollama' else 'Production hosted route off')
             self.balance.set(f"Credit snapshot {usd(s['credit'])}  ·  {date(s['verified'])}  ·  expires {date(s['expiry'])}  ·  hosted {gate}")
@@ -120,6 +130,6 @@ class Intelligence(ttk.Frame):
 if __name__=='__main__':
     root=tk.Tk()
     root.title('OES Core · Eyeball Intelligence')
-    root.geometry('1080x690')
+    root.geometry('1080x720')
     Intelligence(root).pack(fill='both',expand=True)
     root.mainloop()
