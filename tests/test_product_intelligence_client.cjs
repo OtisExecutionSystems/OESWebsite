@@ -10,6 +10,11 @@ const assert = require('node:assert/strict');
     assert.equal(module.platformCategory(900), 'tablet');
     assert.equal(module.platformCategory(1200), 'desktop');
 
+    const guide = {event:'guide_engagement', guideAction:'aqua-8'};
+    assert.deepEqual(module.productEventPayload(guide),
+        {event:'guide_engagement', dimensions:{guide_action:'aqua-8'}});
+    assert.equal(module.validProductEvent({...guide, guideAction:'aqua-9'}), false);
+    assert.equal(module.validProductEvent({...guide, href:'https://example.com'}), false);
     const element = { closest: selector => selector === '[data-product-event]' ? {
         dataset: { productEvent:'testflight_link_activated', productTarget:'chaseingreen' }
     } : null };
@@ -32,5 +37,18 @@ const assert = require('node:assert/strict');
         {event:'website_session_started', platform:'raw user agent', language:'en'},
         {event:'eyeball_clarification_rephrase', clarificationReason:'private text'},
     ]) assert.equal(module.validProductEvent(invalid), false);
+    const affiliate = module.activationFrom({closest: () => ({dataset: {
+        productEvent:'affiliate_link_activated', affiliateTarget:'aquaperps'
+    }})});
+    assert.deepEqual(module.productEventPayload(affiliate), {
+        event:'affiliate_link_activated', dimensions:{affiliate_target:'aquaperps'}
+    });
+    for (const detail of [
+        {event:'affiliate_link_activated'},
+        {event:'affiliate_link_activated', affiliateTarget:'https://example.com/?code=private'},
+        {event:'affiliate_link_activated', affiliateTarget:'aquaperps', url:'private'},
+        {event:'affiliate_link_activated', affiliateTarget:'aquaperps', productTarget:'chaseingreen'},
+        {event:'external_product_link_activated', affiliateTarget:'aquaperps'}
+    ]) assert.equal(module.validProductEvent(detail), false);
     console.log('PASS product intelligence bounded client assertions');
 })().catch(error => { console.error(error); process.exitCode = 1; });

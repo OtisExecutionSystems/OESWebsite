@@ -1,0 +1,148 @@
+{% extends "base.html" %}
+{% block title %}Trading Starter Guide | Otis Execution Systems{% endblock %}
+{% block description %}Practice a trade without money, understand risk and compare investing, crypto and simulated trading programs with OES.{% endblock %}
+{% block og_title %}Trading Starter Guide | OES{% endblock %}
+{% block og_description %}Protect your capital, profits and relationships. A first lesson, 14 community principles and step-by-step platform guides.{% endblock %}
+{% block page_styles %}
+<link rel="stylesheet" href="/static/css/trading-guide.css">
+<link rel="stylesheet" href="/static/css/eyeball-chat.css">
+{% endblock %}
+{% macro destination(slug, label, help) %}
+<p class="tg-note">OES may earn compensation through this link. Check current terms, eligibility and costs. No reward is guaranteed.</p>
+{% if slug == 'aquafunded' %}<p><strong>{{ match_notice }}</strong></p>{% endif %}
+<div class="tg-actions">
+  <a class="tg-primary" href="{{ guide_links[slug] }}" rel="sponsored noopener noreferrer" data-product-event="affiliate_link_activated" data-affiliate-target="guide-{{ slug }}">{{ label }} ↗</a>
+  <a href="{{ help }}" rel="noreferrer">{{ affiliates[slug].name }} help ↗</a>
+</div>
+{% endmacro %}
+{% block content %}
+<div class="tg" data-trading-guide>
+<header id="start" class="tg-hero">
+  <div>
+    <p class="tg-kicker">OES &nbsp; / &nbsp; Start here</p>
+    <h1>Trading<br><em>Starter Guide</em></h1>
+    <p>Learn how to plan a trade before you risk a dollar. You can finish your first lesson with a pencil and paper.</p>
+    <div class="tg-actions"><a class="tg-primary" href="#platforms">Explore all 8 platforms</a><a href="#practice">Try a practice trade ↓</a><a href="#rules">Read our 14 rules</a></div>
+  </div>
+  <img src="/static/images/chaseingreen/chaseingreen-bull-bear-sculpted.webp" width="768" height="768" alt="ChaseINGreen gold bull and bear emblem">
+</header>
+<nav aria-label="Guide chapters">
+  <a href="#platforms">Platforms &amp; rewards</a>
+  <a href="#founder">Founder’s message</a><a href="#practice">Learn and prepare</a><a href="#investing">Traditional investing</a><a href="#crypto">Cryptocurrency</a><a href="#aquafunded">Funded trading</a><a href="#advanced">Advanced trading</a><a href="#rewards">Additional rewards</a><a href="#community">Community and support</a>
+</nav>
+{% include "partials/platform_cards.html" %}
+<section id="founder">
+  <p class="tg-kicker">A message from our founder</p>
+  <h2>The OES trading philosophy</h2>
+  <div class="tg-grid">
+    <div>
+      <p>I trade, research markets and build software. I built ChaseINGreen around the questions I ask before a trade. What could I lose? What would make me leave? How much of a gain am I willing to give back?</p>
+      <p>Protect your profits like your financial future depends on it. A win doesn’t make the next trade safer. Reduce exposure when the plan calls for it. If you feel the urge to win back a loss, close the chart.</p>
+      <p>Never trade money you need for rent, food, transportation, healthcare, family or emergencies. That money already has a job. Even a simulated challenge can cost you real fees.</p>
+    </div>
+    <div>
+      <blockquote>Never allow a bad trading day to become a bad day for the people around you.</blockquote>
+      <p>Pause when fear, excitement or frustration takes over. Your family and friends didn’t move the market. Protect your relationships as carefully as you protect your capital.</p>
+      <p>I’m still learning. Ask hard questions, check the answers and challenge my assumptions. I’ll tell you when I don’t know. Sometimes the kindest thing we can tell each other is to wait.</p>
+      <strong>Otis Young II · Founder, Otis Execution Systems LLC</strong>
+    </div>
+  </div>
+  {% include "partials/trading_founder.html" %}
+</section>
+<section id="rules">
+  <p class="tg-kicker">Community principles</p>
+  <h2>The Rules We Trade By</h2>
+  <ol class="tg-rules">{% for rule in principles %}<li>{{ rule }}</li>{% endfor %}</ol>
+  <a href="/trading-starter-guide#rules" data-share-rules>Link to these 14 rules</a><span role="status" id="share-status"></span>
+</section>
+<section id="practice">
+  <p class="tg-kicker">01 &nbsp; / &nbsp; Learn and prepare</p>
+  <h2>Your first paper trade</h2>
+  <p>Investing usually means holding an asset for a longer-term goal. Trading means planning a purchase and sale around a price move. You can practice either without opening an account.</p>
+  <div class="tg-grid">
+    <article><h3>Write down the plan</h3>
+      <ol><li>Imagine buying two shares at $50 each. Write down why you expect the price to rise.</li><li>Plan to exit at $48 if the idea fails. That’s $2 per share, or $4 across both shares, before costs.</li><li>Imagine the price reaches $53. Decide in advance how you’ll protect a gain. Record your decision and what actually happened.</li></ol>
+      <details><summary>What if the next price is $46?</summary><p>Exiting at $46 would lose $8 before costs. A stop order can fill at a worse price than expected. If you can’t accept that uncertainty, WAIT.</p></details>
+    </article>
+    <article id="chaseingreen"><h3>Plan with ChaseINGreen</h3>
+      <ol><li>Check device compatibility and subscription terms in the App Store. Install on iPhone or iPad and follow setup.</li><li>Choose a market to watch. Compare the context with your entry, exit and risk limit. WAIT is a valid decision.</li><li>Keep a journal. Review whether you followed the plan, even on a winning day.</li></ol>
+      <p>ChaseINGreen supports decisions. It doesn’t hold deposits or prevent losses. Use manual notes unless an account connection is explicitly confirmed.</p>
+      <div class="tg-actions"><a class="tg-primary" href="{{ guide_links.chaseingreen }}" data-product-event="external_product_link_activated" data-product-target="chaseingreen" rel="noreferrer">Download ChaseINGreen ↗</a><a href="{{ url_for('chaseingreen_getting_started') }}">Setup and support</a></div>
+    </article>
+  </div>
+  <aside><strong>Before you register anywhere</strong><p>These paths are optional. Check age, residency, account type and product access in your region. Verify the provider’s domain, complete identity checks only there and enable two-factor authentication. Read the full fee schedule, deposit holds and withdrawal rules first. Never share a password, recovery phrase or verification code with OES or Discord.</p></aside>
+</section>
+<section id="investing">
+  <p class="tg-kicker">02 &nbsp; / &nbsp; Traditional investing</p>
+  <h2>Compare brokerage accounts</h2>
+  <p>A share represents part ownership in a company. A fund can hold many investments. Either can lose value. Cash accounts use available funds. Margin lets you borrow and can magnify losses beyond your deposit.</p>
+  <div class="tg-grid">
+    <article id="ibkr"><h3>Interactive Brokers</h3>
+      <ol><li>For self-directed investing, compare individual cash and margin accounts and check which markets your local entity supports.</li><li>Apply with accurate identity, tax and experience information. Review trading permissions before selecting products.</li><li>Compare commissions, currency conversion and market data costs. Check bank transfer instructions and withdrawal holds before moving money.</li></ol>
+      {{ destination('ibkr','Review Interactive Brokers','https://www.interactivebrokers.com/support/faq/articles/fees-charges-614719343') }}
+    </article>
+    <article id="robinhood"><h3>Robinhood</h3>
+      <ol><li>For app-based investing, confirm the brokerage offering in your country. Check whether your account is cash or margin.</li><li>Complete identity verification. Check borrowing settings and margin interest before linking your bank.</li><li>Review each order’s price, quantity and fees. Sale proceeds may need to settle before withdrawal. Check available cash separately from buying power.</li></ol>
+      {{ destination('robinhood','Review Robinhood','https://robinhood.com/us/en/support/') }}
+    </article>
+  </div>
+</section>
+<section id="crypto">
+  <p class="tg-kicker">03 &nbsp; / &nbsp; Cryptocurrency</p>
+  <h2>Understand a transfer first</h2>
+  <p>Spot trading means buying or selling the asset itself. Crypto prices can move sharply. Transfers can be irreversible. An exchange can restrict withdrawals, and losing access to a wallet can mean losing its contents.</p>
+  <div class="tg-grid">
+    <article id="kraken"><h3>Kraken</h3>
+      <ol><li>Check spot availability where you live. Create a personal account and complete verification before funding.</li><li>Compare the quoted price with the market price. Check the difference, called the spread, alongside trading and payment fees.</li><li>Review the withdrawal hold for your payment method. Before a transfer, confirm the receiving address, network, minimum and fee.</li></ol>
+      {{ destination('kraken','Review Kraken','https://support.kraken.com/articles/360000389606-why-is-there-a-withdrawal-hold-on-my-account-') }}
+    </article>
+    <article id="crypto-com"><h3>Crypto.com</h3>
+      <ol><li>Start with the Crypto.com App. Confirm regional access and verify your identity in the official app. Don’t assume a separate exchange account is included.</li><li>Review the final quote, payment costs and withdrawal minimums. A token may use several networks.</li><li>Match the network at both ends and include any required memo. If the networks differ, stop and contact support.</li></ol>
+      {{ destination('crypto-com','Review Crypto.com','https://help.crypto.com/en/articles/5529369-how-to-choose-a-network-when-depositing-withdrawing-crypto') }}
+    </article>
+  </div>
+</section>
+<section id="aquafunded">
+  <p class="tg-kicker">04 &nbsp; / &nbsp; Funded trading</p>
+  <h2>AquaFunded</h2>
+  <p>Here you pay for a program using simulated capital. The displayed account size is virtual. You can lose your fee and account access if you break a rule.</p>
+  <aside class="tg-warning"><strong>{{ match_notice }}</strong><p>Match-Trader is the platform used for this setup. Aqua Perps is a separate service. Neither choice confirms a ChaseINGreen connection.</p></aside>
+  <ol><li>Use the eight-step guide to check registration, eligibility, verification and evaluation stages. Compare upfront and activation fees before paying.</li><li>Write down the profit target, minimum days and drawdown limits. Drawdown measures a decline in account value. A trailing loss threshold can rise as the account gains.</li><li>Check if a single strong day can breach a consistency rule. Confirm prohibited strategies, payout timing and review conditions. Passing an evaluation does not guarantee a payout.</li></ol>
+  <a class="tg-setup" href="{{ url_for('aquafunded_onboarding', source='guide') }}" data-product-event="guide_engagement" data-guide-action="aqua-start">Follow the eight-step AquaFunded setup →</a>
+  {{ destination('aquafunded','Visit AquaFunded','https://help.aquafunded.com/en/articles/9250960-what-platforms-are-available') }}
+</section>
+<section id="advanced">
+  <p class="tg-kicker">05 &nbsp; / &nbsp; Advanced trading · Optional</p>
+  <h2>Aqua Perps</h2>
+  <p>Beginners can skip this. Perpetual futures are contracts without a fixed expiry. Leverage increases exposure relative to collateral. A small move can trigger liquidation, a forced close that can wipe out your collateral.</p>
+  <ol><li>The separate early-access link opens the provider’s registration site. Read the waitlist and email terms before registering interest. A waitlist entry does not open a trading account.</li><li>Before any account setup, confirm the operator, regional access, verification requirements and whether trading is simulated or live.</li><li>Check collateral rules, trading fees, recurring funding payments, liquidation thresholds and withdrawal conditions. If any are unclear, stop.</li></ol>
+  <p><a href="{{ perps_early_access }}" rel="sponsored noopener noreferrer" data-product-event="affiliate_link_activated" data-affiliate-target="guide-aquaperps">Aqua Perps early access ↗</a> is separate from the app referral.</p>
+  {{ destination('aquaperps','Visit AquaPerps','https://www.aquaperps.com/blog/perps-for-cfd-and-forex-traders') }}
+</section>
+<section id="rewards">
+  <p class="tg-kicker">06 &nbsp; / &nbsp; Additional rewards</p>
+  <h2>Evidation</h2>
+  <p>Evidation offers health and activity rewards. It is separate from trading and brokerage accounts. Participation requires U.S. residency and age 18 or older.</p>
+  <ol><li>Review the privacy terms before creating a personal account. Decide which activity data you want to share.</li><li>Check eligible activities, point requirements and redemption options. Skip any connection you are uncomfortable with.</li><li>For any promotion, compare required spending, deposits, fees, deadlines and withdrawal restrictions with the benefit. Never take extra risk to qualify.</li></ol>
+  {{ destination('evidation','Explore Evidation','https://help.evidation.com/hc/en-us/articles/360007949114-Who-can-participate-in-Evidation') }}
+</section>
+<section id="community">
+  <p class="tg-kicker">07 &nbsp; / &nbsp; Community and support</p>
+  <h2>Ask before you act.</h2>
+  <div class="tg-grid">
+    <article><h3>OES Trading</h3><p>Bring your practice plan, platform questions and lessons learned. Keep account details private. Be wary of anyone promising a return in a direct message.</p>
+      <a href="{{ communities.trading }}" rel="noreferrer" data-product-event="guide_engagement" data-guide-action="trading-discord">Join Trading Discord ↗</a></article>
+    <article><h3>Lottovate</h3><p>For lottery research and app feedback, use the separate Lottovate community. Historical results cannot predict a winning number.</p>
+      <a href="{{ communities.lottovate }}" rel="noreferrer" data-product-event="guide_engagement" data-guide-action="lottovate-discord">Join Lottovate Discord ↗</a></article>
+  </div>
+  <div class="tg-actions"><button type="button" class="tg-primary" data-oes-core aria-controls="eyeball-chat" aria-haspopup="dialog" aria-expanded="false" data-product-event="guide_engagement" data-guide-action="eyeball-help">Ask Eyeball</button>
+    <a href="mailto:info@otisexecutionsystems.com">Email OES</a>
+    <a href="mailto:info@otisexecutionsystems.com?subject=Starter%20Guide%20link" data-product-event="guide_engagement" data-guide-action="broken-link-report">Report a broken link</a></div>
+  <p class="tg-note">For education only. This guide provides no personalized financial advice. You are responsible for your decisions. Trading and investing can result in loss of capital. Past performance does not guarantee future results. OES may earn compensation from qualifying referrals. We cannot confirm account connections, rewards or eligibility on a provider’s behalf.</p>
+  <p class="tg-note">Protect the capital. Protect the profit. Protect the people around you.</p>
+  <a href="#start">Back to the start ↑</a>
+</section>
+</div>
+{% include "partials/eyeball_chat.html" %}
+{% endblock %}
+{% block page_scripts %}<script type="module" src="/static/js/trading-guide.js"></script>{% endblock %}

@@ -1,7 +1,9 @@
 import os
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, abort, redirect, render_template, request, url_for
 import rush_and_risk
+from affiliate_registry import AQUAPERPS_EARLY_ACCESS, COMMUNITIES, GUIDE_LINKS, MATCH_NOTICE, PRINCIPLES
+from affiliate_registry import AFFILIATE_BY_SLUG, affiliate_groups, TRADING_NOTICE
 from chat import init_chat
 from product_intelligence import init_product_intelligence
 
@@ -20,12 +22,13 @@ app.config.update(
 OFFICIAL_INCEPTION_BADGE = "images/nvidia-inception-member.png"
 SOCIAL_ORIGIN = "https://otisexecutionsystems.com"
 # Owner-verified website affiliate channel. Other channel assignments stay separate.
-AQUAFUNDED_WEBSITE = "https://www.aquafunded.com/?afmc=121w"
+AQUAFUNDED_WEBSITE = AFFILIATE_BY_SLUG["aquafunded"].referral_url
 
 
 @app.context_processor
 def inject_public_site_status():
     return {
+        "communities": COMMUNITIES, "guide_links": GUIDE_LINKS, "perps_early_access": AQUAPERPS_EARLY_ACCESS, "match_notice": MATCH_NOTICE,
         "site_status_updated": app.config["SITE_STATUS_UPDATED"],
         "openai_ads_pixel_id": app.config["OPENAI_ADS_PIXEL_ID"],
         "inception_badge": (OFFICIAL_INCEPTION_BADGE if os.path.isfile(
@@ -45,9 +48,13 @@ def healthz():
 def home():
     product = request.args.get('product', '')
     share = {
-        'chaseingreen': ('chaseingreen', 'ChaseInGreen bull and bear emblem',
-                         'ChaseInGreen | Otis Execution Systems',
-                         'Explore OES’s trading research and risk planning companion.'),
+        'chaseingreen': (
+            'chaseingreen-gold',
+            'ChaseINGreen gold bull and bear. Trade smarter. Protect profits. Go Gold. Available on the App Store.',
+            'ChaseINGreen | Go Gold',
+            'Explore trade opportunities, pre-trade context, easy-to-read signals and risk management. '
+            'Download ChaseINGreen on the App Store.',
+        ),
         'lottovate': ('lottovate', 'Lottovate app artwork',
                       'Lottovate | Otis Execution Systems',
                       'Explore OES’s lottery assistant, available in public TestFlight beta.'),
@@ -80,6 +87,31 @@ def home():
 def products():
     return render_template("products.html", rush=rush_and_risk,
                            sportfolio_web_url=app.config["SPORTFOLIO_WEB_URL"])
+
+
+@app.get("/community/<name>")
+def community(name):
+    if name not in COMMUNITIES:
+        abort(404)
+    return redirect(COMMUNITIES[name])
+
+
+@app.get("/trading-starter-guide")
+def trading_guide():
+    return render_template("trading_guide.html", principles=PRINCIPLES,
+                           affiliates=AFFILIATE_BY_SLUG,
+                           social_image=("chaseingreen", "ChaseINGreen bull and bear emblem"))
+
+
+@app.get("/affiliates")
+@app.get("/affiliates/<slug>")
+def affiliates(slug=None):
+    entry = AFFILIATE_BY_SLUG.get(slug) if slug else None
+    if slug and entry is None:
+        abort(404)
+    groups = affiliate_groups((entry,)) if entry else affiliate_groups()
+    return render_template("affiliates.html", groups=groups, entry=entry,
+                           trading_notice=TRADING_NOTICE)
 
 
 @app.get("/technology")
@@ -139,7 +171,9 @@ def chaseingreen_onboarding():
 
 @app.get('/chaseingreen/onboarding/aquafunded')
 def aquafunded_onboarding():
-    return render_template('aquafunded_onboarding.html', affiliate_url=AQUAFUNDED_WEBSITE,
+    return render_template('aquafunded_onboarding.html', affiliate_url=(
+        GUIDE_LINKS['aquafunded'] if request.args.get('source') == 'guide' else AQUAFUNDED_WEBSITE),
+                           starter=request.args.get('source') == 'guide',
                            social_image=('chaseingreen', 'ChaseInGreen bull and bear emblem'))
 
 

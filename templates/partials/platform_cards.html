@@ -1,0 +1,21 @@
+<section id="platforms" class="platform-directory" aria-labelledby="platforms-title">
+  <h2 id="platforms-title">Platforms &amp; rewards</h2>
+  <p>These are separate services. OES may earn compensation from referrals. Check fees and eligibility. Rewards are not guaranteed. Trading can result in losses.</p>
+  <div class="platform-cards">
+    {% for slug, name, purpose, action in [
+      ('chaseingreen','ChaseINGreen','Plan and journal trades on iPhone or iPad.','Open App Store'),
+      ('ibkr','Interactive Brokers','Compare brokerage account types.','Visit Interactive Brokers'),
+      ('robinhood','Robinhood','Explore self-directed investing.','Visit Robinhood'),
+      ('kraken','Kraken','Check spot trading and transfer rules.','Visit Kraken'),
+      ('crypto-com','Crypto.com','Review crypto purchases and fees.','Visit Crypto.com'),
+      ('aquafunded','AquaFunded',match_notice,'Visit AquaFunded'),
+      ('aquaperps','Aqua Perps','Leverage can magnify losses.','Visit AquaPerps'),
+      ('evidation','Evidation','Health activity rewards, separate from trading.','Visit Evidation')
+    ] %}
+    <article>
+      <h3>{{ name }}</h3><p>{{ purpose }}</p>
+      <a class="platform-action" href="{{ guide_links[slug] }}" {% if slug == 'chaseingreen' %}rel="noreferrer" data-product-event="external_product_link_activated" data-product-target="chaseingreen"{% else %}rel="sponsored noopener noreferrer" data-product-event="affiliate_link_activated" data-affiliate-target="guide-{{ slug }}"{% endif %}>{{ action }} ↗</a>
+    </article>
+    {% endfor %}
+  </div>
+</section>

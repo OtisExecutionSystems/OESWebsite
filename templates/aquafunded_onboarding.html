@@ -11,12 +11,13 @@
     <p class="guide-label"><a href="{{ url_for('chaseingreen_onboarding') }}">ChaseInGreen onboarding center</a></p>
     <h1>AquaFunded setup guide</h1>
     <p class="guide-lede">Eight steps from comparing programs to setting up the platform and finding support.</p>
+    <p class="guide-note"><strong>{{ match_notice }}</strong></p>
     <p class="guide-note">Educational guide · Provider sources reviewed November 28, 2026</p>
   </header>
   <nav class="guide-step-nav" aria-label="Guide steps">
     <ol>
       {% for id, label in [('start','Getting started'), ('register','Registration'), ('choose','Choose a challenge'), ('checkout','Checkout'), ('dashboard','Dashboard'), ('platform','Trading platform'), ('chase','ChaseInGreen'), ('troubleshoot','Troubleshooting')] %}
-      <li><a href="#{{ id }}" data-marketing-click="step_{{ loop.index }}">{{ label }}</a></li>
+      <li><a href="#{{ id }}" data-product-event="guide_engagement" data-guide-action="aqua-{{ loop.index }}" data-marketing-click="step_{{ loop.index }}">{{ label }}</a></li>
       {% endfor %}
     </ol>
   </nav>
@@ -24,7 +25,8 @@
     <h2 id="step-start">1. Understand the program</h2>
     <p>AquaFunded operates a proprietary-trading evaluation and simulated-account program. A traditional brokerage account can route real-money trades to a market. An AquaFunded simulated account uses virtual capital. Eligible cash rewards are subject to AquaFunded’s rules, terms and review.</p>
     <p><strong>OES may earn a commission from qualifying purchases made through affiliate links.</strong></p>
-    <div class="guide-actions"><a class="guide-primary" href="{{ affiliate_url }}" rel="sponsored noopener" data-marketing-click="affiliate">Visit AquaFunded</a></div>
+    <p class="guide-note"><strong>{{ match_notice }}</strong></p>
+    <div class="guide-actions"><a class="guide-primary" href="{{ affiliate_url }}" rel="sponsored noopener" data-marketing-click="affiliate" data-product-event="affiliate_link_activated" data-affiliate-target="{{ 'guide-aquafunded' if starter else 'aquafunded' }}">Visit AquaFunded</a></div>
     <p>AquaFunded is an independent provider. Participation can involve fees and loss of access after a rule breach. OES does not guarantee funding, profits, rewards or discounts.</p>
     <p><a href="https://help.aquafunded.com/en/articles/9251050-am-i-trading-real-money">AquaFunded’s simulated-account explanation</a> · <a href="https://www.aquafunded.com/tos">Provider terms</a></p>
   </section>
@@ -50,6 +52,7 @@
   </section>
   <section id="checkout" aria-labelledby="step-checkout">
     <h2 id="step-checkout">4. Review checkout</h2>
+    <p><strong>{{ match_notice }}</strong></p>
     <ol><li>Verify the exact program and variant, simulated account size and assigned platform.</li><li>Review the total, currency, terms, add-ons and any activation or follow-on fee. If AquaFunded offers a promotional code, apply it on its site and check whether the total changes before paying.</li><li>Complete payment through AquaFunded and keep its confirmation. OES does not collect payment details.</li></ol>
   </section>
   <section id="dashboard" aria-labelledby="step-dashboard">
@@ -81,5 +84,6 @@
     <div class="guide-actions"><a href="https://help.aquafunded.com/en/">AquaFunded help</a>{{ support() }}</div>
     <p>Never send account passwords, API keys, payment details or private screenshots to OES support.</p>
   </section>
+  <div class="guide-actions"><a href="/trading-starter-guide">Trading Starter Guide</a><a class="era-button era-button--quiet" href="{{ communities.trading }}" rel="noopener noreferrer" data-product-event="guide_engagement" data-guide-action="trading-discord">Join Trading Discord</a></div>
 </div>
 {% endblock %}

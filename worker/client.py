@@ -15,7 +15,7 @@ from chat.providers import GenerationDeadline, NoRedirect, bounded_lines, open_r
 from chat.worker_protocol import (CONTEXT_BUDGET, MAX_BODY, MAX_OUTPUT, canonical,
                                   context_cost, decode, fields, messages_valid, settings,
                                   signature, signed_headers, token)
-from oes_telemetry import REASONS, validate_batch
+from oes_telemetry import REASONS, receive_batch, TELEMETRY_TRANSPORT_VERSION
 
 LOG = logging.getLogger('oes.worker')
 RPC_SECONDS = 27
@@ -104,7 +104,7 @@ class OutboundWorker:
         events = response.pop('telemetry', None)
         if events is not None:
             try:
-                events = validate_batch(events)
+                events = receive_batch(events)
                 if self.telemetry_store:
                     self.telemetry_ack = self.telemetry_store.insert_events(events)
             except Exception:
@@ -140,20 +140,19 @@ class OutboundWorker:
 
     def _connect(self):
         state = 'ready' if self.ready else 'unavailable'
-        try:
-            response = self.rpc('connect', {'boot': self.boot, 'ollama': state,
-                                             'telemetry_version': 1})
-        except WorkerFailure as error:
-            if error.category != 'protocol_rejection':
-                raise
-            self._telemetry_event('worker_connection_failed', outcome='failure',
-                reason='protocol_rejection',
-                dimensions={'component':'relay', 'state':'reconnecting'})
-            # One authenticated compatibility retry, using the exact legacy body.
-            response = self.rpc('connect', {'boot': self.boot, 'ollama': state})
-            negotiated = False
-        else:
-            negotiated = isinstance(response, dict) and 'telemetry' in response
+        body = {'boot': self.boot, 'ollama': state}
+        for version in (TELEMETRY_TRANSPORT_VERSION, 2, 1, None):
+            try:
+                response = self.rpc('connect', {**body, 'telemetry_version': version} if version else body)
+                break
+            except WorkerFailure as error:
+                if error.category != 'protocol_rejection' or version is None:
+                    raise
+                if version == 1:
+                    self._telemetry_event('worker_connection_failed', outcome='failure',
+                        reason='protocol_rejection',
+                        dimensions={'component': 'relay', 'state': 'reconnecting'})
+        negotiated = isinstance(response, dict) and 'telemetry' in response
         response = self._telemetry_response(response)
         fields(response, ('epoch', 'lease'))
         token(response['epoch']); token(response['lease'])

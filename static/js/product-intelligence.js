@@ -3,7 +3,7 @@ const events = new Set([
     'eyeball_closed', 'eyeball_message_submitted', 'eyeball_language_changed',
     'external_product_link_activated', 'testflight_link_activated',
     'web_app_link_activated', 'contact_action_activated',
-    'eyeball_clarification_rephrase'
+    'eyeball_clarification_rephrase', 'affiliate_link_activated', 'guide_engagement'
 ]);
 const products = new Set(['chaseingreen', 'lottovate', 'sportfolio', 'rush-and-risk', 'scout', 'eyeball', 'drinkswithfriendz']);
 const languages = new Set(['en', 'es', 'fr', 'ar', 'zh-CN']);
@@ -15,6 +15,17 @@ export function platformCategory(width) {
 
 export function validProductEvent(detail) {
     if (!detail || typeof detail !== 'object' || !events.has(detail.event)) return false;
+    if (detail.event === 'guide_engagement') {
+        return typeof detail.guideAction === 'string'
+            && /^(visit|banner|banner-start|trading-discord|lottovate-discord|eyeball-help|aqua-start|aqua-[1-8]|broken-link-report)$/.test(detail.guideAction)
+            && Object.keys(detail).every(key => ['event', 'guideAction'].includes(key));
+    }
+    if (detail.event === 'affiliate_link_activated') {
+        return typeof detail.affiliateTarget === 'string'
+            && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(detail.affiliateTarget)
+            && detail.affiliateTarget.length <= 64
+            && Object.keys(detail).every(key => ['event', 'affiliateTarget'].includes(key));
+    }
     if (detail.productTarget !== undefined && !products.has(detail.productTarget)) return false;
     if (detail.language !== undefined && !languages.has(detail.language)) return false;
     if (detail.platform !== undefined
@@ -29,6 +40,8 @@ export function activationFrom(element) {
     const activation = element?.closest?.('[data-product-event]');
     if (!activation) return null;
     const detail = { event: activation.dataset.productEvent };
+    if (activation.dataset.guideAction) detail.guideAction = activation.dataset.guideAction;
+    if (activation.dataset.affiliateTarget) detail.affiliateTarget = activation.dataset.affiliateTarget;
     if (activation.dataset.productTarget) detail.productTarget = activation.dataset.productTarget;
     return validProductEvent(detail) ? detail : null;
 }
@@ -36,6 +49,8 @@ export function activationFrom(element) {
 export function productEventPayload(detail) {
     if (!validProductEvent(detail)) throw new Error('invalid product event');
     const dimensions = {};
+    if (detail.guideAction) dimensions.guide_action = detail.guideAction;
+    if (detail.affiliateTarget) dimensions.affiliate_target = detail.affiliateTarget;
     if (detail.productTarget) dimensions.product_target = detail.productTarget;
     if (detail.language) dimensions.language = detail.language;
     if (detail.platform) dimensions.platform = detail.platform;
@@ -76,6 +91,9 @@ export async function initializeProductIntelligence() {
         ready = true;
         send({ event: 'website_session_started', platform: platformCategory(window.innerWidth),
             language: languages.has(document.documentElement.lang) ? document.documentElement.lang : 'en' });
+        if (document.querySelector('[data-trading-guide]')) {
+            send({ event: 'guide_engagement', guideAction: 'visit' });
+        }
         queue.splice(0).forEach(send);
     } catch { /* Product intelligence never blocks the website. */ }
 }

@@ -13,7 +13,7 @@
       <h1>ChaseInGreen</h1>
       <p class="guide-lede">Research the market, plan your risk and review your trades in one place.</p>
       <p>For traders who want to understand the market before a trade and learn from their decisions afterward.</p>
-      <div class="guide-actions">{{ app_store() }}<a href="https://testflight.apple.com/join/nPjjyDSf" target="_blank" rel="noopener noreferrer">Join TestFlight beta</a><a href="{{ url_for('chaseingreen_getting_started') }}">Getting started</a><a href="{{ url_for('chaseingreen_onboarding') }}">Onboarding center</a></div>
+      <div class="guide-actions">{{ app_store() }}<a href="{{ url_for('trading_guide') }}">Trading Starter Guide</a><a href="{{ url_for('aquafunded_onboarding') }}">AquaFunded setup</a><a href="{{ url_for('trading_guide', _anchor='platforms') }}">Platform resources</a><a href="https://testflight.apple.com/join/nPjjyDSf" target="_blank" rel="noopener noreferrer">Join TestFlight beta</a><a href="{{ url_for('chaseingreen_getting_started') }}">Getting started</a><a href="{{ url_for('chaseingreen_onboarding') }}">Onboarding center</a></div>
       <p>Available on iPhone and iPad. Requires iOS or iPadOS 18.5 or later.</p>
       <p>Android is not available.</p>
     </div>
@@ -45,5 +45,6 @@
     <p>ChaseInGreen supports research and planning. It is not a brokerage, exchange, cryptocurrency wallet or prop firm. It does not execute trades, provide personalized financial advice or guarantee results.</p>
     <div class="guide-actions"><a href="{{ url_for('chaseingreen_getting_started') }}">See the setup guide</a><a href="{{ url_for('aquafunded_onboarding') }}">AquaFunded setup</a>{{ support() }}</div>
   </section>
+  <div class="guide-actions"><a href="/trading-starter-guide">Trading Starter Guide</a><a class="era-button era-button--quiet" href="{{ communities.trading }}" rel="noopener noreferrer" data-product-event="guide_engagement" data-guide-action="trading-discord">Join Trading Discord</a></div>
 </div>
 {% endblock %}
