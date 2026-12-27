@@ -26,7 +26,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/inception-cinematic.css') }}">
   <link rel="stylesheet" href="/static/css/trading-guide.css">
 </head>
-<body data-rush-testflight="{{ rush.TESTFLIGHT }}" data-rush-status="{{ rush.STATUS }}" data-sportfolio-url="{{ sportfolio_web_url }}">
+<body id="top" data-rush-testflight="{{ rush.TESTFLIGHT }}" data-rush-status="{{ rush.STATUS }}" data-sportfolio-url="{{ sportfolio_web_url }}">
   {% if openai_ads_pixel_id %}
   <aside class="ads-consent" data-ads-consent hidden aria-label="Advertising measurement preference">
     <p>May we measure visits and App Store or TestFlight clicks with the OpenAI Ads Pixel? You can change this choice anytime.</p>
@@ -36,7 +36,7 @@
   {% endif %}
   <a class="skip-link" href="#main-content">Skip to main content</a>
   <div class="atmosphere" aria-hidden="true"><span class="atmosphere__mesh"></span><span class="alloy-arc alloy-arc--one"></span><span class="alloy-arc alloy-arc--two"></span><span class="alloy-arc alloy-arc--three"></span></div>
-  <header id="top" class="masthead" data-masthead>
+  <header class="masthead" data-masthead>
     <a class="brand" href="#top"><span class="brand__seal"><img src="{{ url_for('static', filename='images/oes-logo.svg') }}" alt=""></span><span class="brand__wordmark"><strong>OTIS EXECUTION SYSTEMS</strong><small>DETROIT · SYSTEMS IN MOTION</small></span></a>
     <button class="menu-button" type="button" aria-expanded="false" aria-controls="primary-nav" data-menu>Menu</button>
     <nav id="primary-nav" class="primary-nav" aria-label="Primary navigation" data-nav><a href="#top">Home</a><a href="{{ url_for('products') }}">Products</a><a href="{{ url_for('technology') }}">Technology</a><a href="{{ url_for('business_solutions') }}">Business Solutions</a><a href="{{ url_for('trading_guide') }}">Trading Starter Guide</a><a href="{{ url_for('affiliates') }}">Referrals &amp; Rewards</a><a href="#about">About OES</a><a href="#contact">Contact</a><a href="#eyeball">Eyeball</a><a class="primary-nav__legal" href="{{ url_for('privacy') }}">OES Privacy</a><a class="primary-nav__legal" href="{{ url_for('drinks_with_friendz_privacy') }}">Drinks With Friendz Privacy Policy</a></nav>

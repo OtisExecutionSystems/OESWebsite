@@ -16,6 +16,8 @@ class CustomerEntryTests(unittest.TestCase):
     def test_home_primary_routes_precede_film(self):
         page = app.test_client().get('/').get_data(as_text=True)
         top, film = page.split('<section class="inception-film"', 1)
+        self.assertIn('<body id="top"', top)
+        self.assertNotIn('<header id="top"', top)
         actions = top.split('class="trading-shortcuts__actions">')[1]
         self.assertEqual(actions.count('<a '), 5)
         for path in ('/trading-starter-guide', '/chaseingreen/onboarding/aquafunded',
