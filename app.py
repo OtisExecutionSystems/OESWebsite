@@ -2,7 +2,7 @@ import os
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 import rush_and_risk
-from affiliate_registry import COMMUNITIES, GUIDE_LINKS, MATCH_NOTICE, PRINCIPLES
+from affiliate_registry import AQUAPERPS_EARLY_ACCESS, COMMUNITIES, GUIDE_LINKS, MATCH_NOTICE, PRINCIPLES
 from affiliate_registry import AFFILIATE_BY_SLUG, affiliate_groups, TRADING_NOTICE
 from chat import init_chat
 from product_intelligence import init_product_intelligence
@@ -28,7 +28,7 @@ AQUAFUNDED_WEBSITE = AFFILIATE_BY_SLUG["aquafunded"].referral_url
 @app.context_processor
 def inject_public_site_status():
     return {
-        "communities": COMMUNITIES, "guide_links": GUIDE_LINKS, "match_notice": MATCH_NOTICE,
+        "communities": COMMUNITIES, "guide_links": GUIDE_LINKS, "perps_early_access": AQUAPERPS_EARLY_ACCESS, "match_notice": MATCH_NOTICE,
         "site_status_updated": app.config["SITE_STATUS_UPDATED"],
         "openai_ads_pixel_id": app.config["OPENAI_ADS_PIXEL_ID"],
         "inception_badge": (OFFICIAL_INCEPTION_BADGE if os.path.isfile(

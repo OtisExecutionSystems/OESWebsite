@@ -9,6 +9,7 @@
 {% endblock %}
 {% macro destination(slug, label, help) %}
 <p class="tg-note">OES may earn compensation through this link. Check current terms, eligibility and costs. No reward is guaranteed.</p>
+{% if slug == 'aquafunded' %}<p><strong>{{ match_notice }}</strong></p>{% endif %}
 <div class="tg-actions">
   <a class="tg-primary" href="{{ guide_links[slug] }}" rel="sponsored noopener noreferrer" data-product-event="affiliate_link_activated" data-affiliate-target="guide-{{ slug }}">{{ label }} ↗</a>
   <a href="{{ help }}" rel="noreferrer">{{ affiliates[slug].name }} help ↗</a>
@@ -114,9 +115,9 @@
   <p class="tg-kicker">05 &nbsp; / &nbsp; Advanced trading · Optional</p>
   <h2>Aqua Perps</h2>
   <p>Beginners can skip this. Perpetual futures are contracts without a fixed expiry. Leverage increases exposure relative to collateral. A small move can trigger liquidation, a forced close that can wipe out your collateral.</p>
-  <ol><li>The guide link opens an early-access page. Read the waitlist and email terms before registering interest. A waitlist entry does not open a trading account.</li><li>Before any account setup, confirm the operator, regional access, verification requirements and whether trading is simulated or live.</li><li>Check collateral rules, trading fees, recurring funding payments, liquidation thresholds and withdrawal conditions. If any are unclear, stop.</li></ol>
-  <p>The separate <a href="/affiliates/aquaperps">AquaPerps referral page</a> lists code <strong>{{ affiliates.aquaperps.referral_code }}</strong>. Don’t assume the waitlist applies that code.</p>
-  {{ destination('aquaperps','View early access','https://www.aquaperps.com/blog/perps-for-cfd-and-forex-traders') }}
+  <ol><li>The separate early-access link opens the provider’s registration site. Read the waitlist and email terms before registering interest. A waitlist entry does not open a trading account.</li><li>Before any account setup, confirm the operator, regional access, verification requirements and whether trading is simulated or live.</li><li>Check collateral rules, trading fees, recurring funding payments, liquidation thresholds and withdrawal conditions. If any are unclear, stop.</li></ol>
+  <p><a href="{{ perps_early_access }}" rel="sponsored noopener noreferrer" data-product-event="affiliate_link_activated" data-affiliate-target="guide-aquaperps">Aqua Perps early access ↗</a> is separate from the app referral.</p>
+  {{ destination('aquaperps','Visit AquaPerps','https://www.aquaperps.com/blog/perps-for-cfd-and-forex-traders') }}
 </section>
 <section id="rewards">
   <p class="tg-kicker">06 &nbsp; / &nbsp; Additional rewards</p>

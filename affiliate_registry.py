@@ -12,7 +12,7 @@ import re
 SITE_ORIGIN = 'https://otisexecutionsystems.com'
 HUB_URL = SITE_ORIGIN + '/affiliates'
 AFFILIATE_DISCLOSURE = (
-    'OES may earn compensation if you use this referral link or code.'
+    'OES may earn compensation if you use this referral link.'
 )
 TRADING_NOTICE = (
     'Trading involves risk. Review the provider’s eligibility, fees, risks and terms. '
@@ -64,14 +64,14 @@ class Affiliate:
 AFFILIATES = (
     Affiliate(
         slug='aquaperps', name='AquaPerps', category='trading',
-        description='AquaPerps referral information provided by the OES founder.',
+        description='Perpetuals involve leverage and liquidation risk.',
         referral_code='oessystems01',
         referral_url='https://app.aquaperps.com/u/oessystems01',
         aliases=('aqua perps', 'aqua-perps'),
     ),
     Affiliate(
         slug='aquafunded', name='AquaFunded', category='trading',
-        description='The existing OES website referral link for AquaFunded’s simulated-account programs.',
+        description='Simulated trading programs with fees and loss limits.',
         referral_url='https://www.aquafunded.com/?afmc=121w',
         aliases=('aqua funded', 'aqua-funded'),
     ),
@@ -99,8 +99,8 @@ GUIDE_LINKS = {entry.slug: entry.referral_url for entry in AFFILIATES}
 GUIDE_LINKS.update({
     'chaseingreen': 'https://apps.apple.com/us/app/chaseingreen/id6770096789',
     'aquafunded': 'https://www.aquafunded.com/?afmc=1225',
-    'aquaperps': 'https://perps.aquafunded.com/?_gl=1*1p9d10e*_gcl_au*NjU1MzU4NjEuMTc5NTYyNTQxNi4xNDkzMjg4MjcyLjE3OTU4NDYxNzcuMTc5NTg0NjE3Ng',
 })
+AQUAPERPS_EARLY_ACCESS = 'https://perps.aquafunded.com/?_gl=1*1p9d10e*_gcl_au*NjU1MzU4NjEuMTc5NTYyNTQxNi4xNDkzMjg4MjcyLjE3OTU4NDYxNzcuMTc5NTg0NjE3Ng'
 # Verified with Discord's public invite API 2026-12-27. Expirations in UTC.
 COMMUNITIES = {
     'trading': 'https://discord.gg/BNMyhZjJq',  # 2027-01-26 17:03:24
@@ -145,21 +145,12 @@ def public_affiliate_fact(entry):
     parts = [f'{entry.name} — {entry.description}']
     if entry.slug == 'aquafunded':
         parts.append(MATCH_NOTICE)
-    if entry.referral_code:
-        parts.append(f'Referral code: {entry.referral_code}.')
-    else:
-        parts.append('No separate referral code is published.')
     if entry.referral_url:
-        parts.append(f'Referral link: {entry.referral_url}')
-    if entry.public_username:
-        parts.append(f'Approved public trading username: {entry.public_username}.')
-    else:
-        parts.append('No separate public trading username is listed.')
-    parts.append(f'Share: {entry.share_url}')
+        parts.append(entry.referral_url)
     if entry.disclosure:
         parts.append(entry.disclosure)
     if entry.category == 'trading':
-        parts.append('No discount or trading benefit is confirmed by OES.')
+        parts.append('Trading can result in losses. Check fees and eligibility.')
     return '\n'.join(parts)
 
 
@@ -176,21 +167,27 @@ def resource_links(answer):
                COMMUNITIES['lottovate']: 'Join Lottovate Discord',
                GUIDE_LINKS['chaseingreen']: 'Download ChaseINGreen'}
     for entry in AFFILIATES:
-        choices[entry.share_url] = entry.name + ' referral details'
         choices[entry.referral_url] = 'Visit ' + entry.name
         choices[GUIDE_LINKS[entry.slug]] = 'Visit ' + entry.name
-    return [{'href': url, 'label': choices[url]} for url in dict.fromkeys(
-        token.rstrip('.,') for token in answer.split()) if url in choices]
+    choices[AQUAPERPS_EARLY_ACCESS] = 'Aqua Perps early access'
+    targets = {entry.referral_url: entry.slug for entry in AFFILIATES}
+    targets[GUIDE_LINKS['aquafunded']] = 'guide-aquafunded'
+    targets[AQUAPERPS_EARLY_ACCESS] = 'guide-aquaperps'
+    links = []
+    for url in dict.fromkeys(token.rstrip('.,') for token in answer.split()):
+        if url not in choices:
+            continue
+        link = {'href': url, 'label': choices[url]}
+        if url in targets:
+            link['affiliateTarget'] = targets[url]
+        links.append(link)
+    return links
 
 
 def affiliate_directory_fact():
-    names = ', '.join(entry.name for entry in AFFILIATES)
-    codes = '; '.join(f'{entry.name}: {entry.referral_code}' for entry in AFFILIATES
-                      if entry.referral_code)
-    return (f'Find founder-approved affiliate links, codes and public trading usernames at {HUB_URL}. '
-            f'Listed programs: {names}. '
-            + (f'Published referral codes: {codes}. ' if codes else '')
-            + 'Only the information shown is approved. ' + AFFILIATE_DISCLOSURE)
+    return ('Choose a provider to open its website. ' + AFFILIATE_DISCLOSURE + ' '
+            + TRADING_NOTICE + ' ' + MATCH_NOTICE + '\n'
+            + '\n'.join(entry.referral_url for entry in AFFILIATES if entry.referral_url))
 
 
 def matching_affiliates(message):

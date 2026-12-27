@@ -34,25 +34,8 @@
 .affiliate-card h3 { font-size: 1.65rem; line-height: 1.2; margin-bottom: 8px; }
 .affiliate-card p { line-height: 1.55; overflow-wrap: anywhere; }
 .affiliate-card header p, .affiliate-note, .affiliate-hub__note { color: var(--oes-text-secondary); }
-.affiliate-field { min-width: 0; display: grid; gap: 8px; }
-.affiliate-field label { color: var(--oes-text-secondary); font-size: .88rem; font-weight: 650; }
-.affiliate-copy-row { min-width: 0; display: flex; align-items: stretch; flex-wrap: wrap; gap: 8px; }
-.affiliate-copy-row input {
-    flex: 1 1 150px;
-    width: 100%;
-    min-width: 0;
-    min-height: 46px;
-    border: 1px solid #475569;
-    border-radius: 10px;
-    padding: 10px 12px;
-    background: #080f1e;
-    color: var(--oes-text-primary);
-    font: inherit;
-    font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
-    font-size: .95rem;
-}
-.affiliate-share { margin-top: auto; }
-.affiliate-share input { font-family: inherit; font-size: .87rem; }
+[data-affiliate-copy] { background: transparent; color: var(--oes-blue-soft); text-decoration: underline; cursor: pointer; font: inherit; border: 0; min-height: 44px; align-self: center; }
+.affiliate-status:empty { min-height: 0; margin: 0; }
 .affiliate-button {
     display: inline-flex;
     align-items: center;
@@ -69,7 +52,7 @@
     cursor: pointer;
 }
 .affiliate-button[hidden] { display: none; }
-.affiliate-button--primary { background: #91e5ff; border-color: #91e5ff; color: #061725; align-self: flex-start; }
+.affiliate-button--primary { background: #91e5ff; border-color: #91e5ff; color: #061725; align-self: stretch; min-height: 52px; }
 .affiliate-button:hover { filter: brightness(1.13); }
 .affiliate-hub :focus-visible { outline: 3px solid var(--oes-blue-soft); outline-offset: 3px; }
 .affiliate-disclosure { font-size: .94rem; color: #f5dda0; }
@@ -80,5 +63,5 @@
     .affiliate-hub { width: calc(100% - 28px); }
     .affiliate-grid { grid-template-columns: minmax(0, 1fr); }
     .affiliate-button--primary { align-self: stretch; }
-    .affiliate-copy-row .affiliate-button { flex: 1 1 auto; }
+
 }

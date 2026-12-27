@@ -3,7 +3,7 @@ import re
 
 import rush_and_risk
 from affiliate_registry import (
-    AQUA_SETUP_URL, COMMUNITIES, GUIDE_LINKS, GUIDE_URL, MATCH_NOTICE, PRINCIPLES,
+    AQUAPERPS_EARLY_ACCESS, AQUA_SETUP_URL, COMMUNITIES, GUIDE_LINKS, GUIDE_URL, HUB_URL, MATCH_NOTICE, PRINCIPLES,
     affiliate_directory_fact, matching_affiliates,
     public_affiliate_fact,
 )
@@ -273,6 +273,15 @@ def starter_answer(message):
         return ('You can practice on paper without paying or opening an account. Check the provider’s '
                 'current trial terms directly. OES cannot confirm availability. ' + guide)
     entries = matching_affiliates(text)
+    if len(entries) == 1 and entries[0].slug == 'aquaperps':
+        if re.search(r'early[- ]access|waitlist', text):
+            return ('Aqua Perps early access. Check eligibility and risks. OES may earn compensation. '
+                    + AQUAPERPS_EARLY_ACCESS)
+        return public_affiliate_fact(entries[0])
+    if entries and re.search(r'\b(?:open|visit|join|register|sign up|take me to)\b', text) and 'starter guide' not in text:
+        return '\n'.join(public_affiliate_fact(e) for e in entries)
+    if 'chaseingreen' in text and re.search(r'referral|affiliate', text):
+        return 'Download ChaseINGreen for iPhone and iPad. ' + GUIDE_LINKS['chaseingreen']
     if 'match-trader' in text or 'matchtrader' in text or 'match trader' in text or (
             any(e.slug in ('aquafunded', 'aquaperps') for e in entries)
             and (not affiliate_request(message) or 'starter guide' in text or 'registration' in text)):
@@ -283,8 +292,7 @@ def starter_answer(message):
         if 'perps' not in text or 'funded' in text:
             answer += '\nStep-by-step setup: ' + AQUA_SETUP_URL
         if 'starter guide' in text or 'registration' in text or 'waitlist' in text:
-            answer += '\n' + '\n'.join(e.name + (' early access' if e.slug == 'aquaperps' else '')
-                                     + ': ' + GUIDE_LINKS[e.slug] for e in entries)
+            answer += '\n' + '\n'.join(GUIDE_LINKS[e.slug] for e in entries)
             answer += '\nOES may earn compensation. Check current provider terms.'
         return answer
     if 'chaseingreen' in text and re.search(r'download|starter guide|app store link', text):
@@ -325,6 +333,8 @@ def approved_affiliate_answer(message, history=()):
         return None
     if selected:
         return '\n\n'.join(public_affiliate_fact(entry) for entry in selected)
+    if re.search(r'\b(?:page|hub|directory)\b', message, re.I):
+        return 'Explore all referrals. ' + HUB_URL
     return affiliate_directory_fact()
 
 

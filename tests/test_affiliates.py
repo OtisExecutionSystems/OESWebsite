@@ -36,9 +36,9 @@ class AffiliateTests(unittest.TestCase):
             from flask import render_template
             html = render_template('affiliates.html', groups=affiliate_groups((sample,)),
                                    entry=None)
-        self.assertIn('approved-handle', html)
-        self.assertIn('Copy username', html)
-        self.assertIn('Direct referral link not published', html)
+        self.assertNotIn('approved-handle', html)
+        self.assertNotIn('Copy username', html)
+        self.assertNotIn('Direct referral link not published', html)
         for bad_url in ('http://example.com', 'javascript:alert(1)', 'https://x:y@example.com'):
             with self.subTest(url=bad_url), self.assertRaises(ValueError):
                 Affiliate('bad', 'Bad', 'technology', 'Example', referral_url=bad_url)
@@ -50,11 +50,11 @@ class AffiliateTests(unittest.TestCase):
         self.assertIn(AQUAPERPS_URL, page)
         self.assertIn(AQUAFUNDED_URL, page)
         self.assertEqual(page.count(AFFILIATE_DISCLOSURE), len(AFFILIATE_BY_SLUG))
-        self.assertIn('value="oessystems01"', page)
+        self.assertNotIn('value="oessystems01"', page)
         self.assertIn('data-affiliate-target="aquaperps"', page)
         self.assertIn('data-affiliate-target="aquafunded"', page)
         self.assertIn('rel="sponsored noopener noreferrer"', page)
-        self.assertIn('https://otisexecutionsystems.com/affiliates/aquaperps', page)
+        self.assertNotIn('https://otisexecutionsystems.com/affiliates/aquaperps', page)
         aqua = self.client.get('/affiliates/aquaperps').get_data(as_text=True)
         funded = self.client.get('/affiliates/aquafunded').get_data(as_text=True)
         self.assertIn(AQUAPERPS_URL, aqua)
@@ -63,6 +63,24 @@ class AffiliateTests(unittest.TestCase):
         self.assertNotIn('oessystems01', funded)
         self.assertEqual(self.client.get('/affiliates/not-approved').status_code, 404)
         self.assertIn('content="https://otisexecutionsystems.com/affiliates/aquaperps"', aqua)
+
+    def test_direct_provider_actions(self):
+        from affiliate_registry import AQUAPERPS_EARLY_ACCESS, GUIDE_LINKS
+        page = self.client.get('/affiliates').get_data(as_text=True)
+        self.assertNotIn('href="/affiliates/', page)
+        self.assertEqual(page.count('affiliate-button--primary'), 8)
+        self.assertNotIn('Copy code', page)
+        for entry in AFFILIATE_BY_SLUG.values():
+            self.assertIn(f'href="{entry.referral_url}"', page)
+            events = list(ChatService(None).stream(entry.name + ' referral link?', [], {}))
+            links = [r for e in events for r in e.data.get('resources', [])]
+            self.assertEqual([(r['href'], r['affiliateTarget']) for r in links],
+                             [(entry.referral_url, entry.slug)])
+        self.assertEqual(GUIDE_LINKS['aquaperps'], AQUAPERPS_URL)
+        guide = self.client.get('/trading-starter-guide').get_data(as_text=True)
+        self.assertIn(f'href="{AQUAPERPS_EARLY_ACCESS}"', guide)
+        self.assertNotIn('href="/affiliates/aquaperps"', guide)
+        self.assertIn(AQUAPERPS_EARLY_ACCESS, approved_affiliate_answer('Aqua Perps early access link?'))
 
     def test_existing_guide_and_home_keep_destinations(self):
         guide = self.client.get('/chaseingreen/onboarding/aquafunded').get_data(as_text=True)
@@ -89,13 +107,18 @@ class AffiliateTests(unittest.TestCase):
                            {'role': 'assistant', 'content': 'Public referral information.'}]
                 events = list(service.stream(question, history, {}))
                 body = ''.join(event.data['text'] for event in events if event.kind == 'delta')
-                self.assertIn(expected, body)
-                self.assertIn(AFFILIATE_DISCLOSURE, body)
+                links = [r for event in events for r in event.data.get('resources', [])]
+                self.assertIn(expected, [r['href'] for r in links])
+                if expected in (AQUAPERPS_URL, AQUAFUNDED_URL):
+                    self.assertIn(AFFILIATE_DISCLOSURE, body)
+                    self.assertNotIn(expected, body)
+                    self.assertEqual(len(links), 1)
+                    self.assertIn('affiliateTarget', links[0])
                 self.assertEqual(events[-1].kind, 'done')
                 if expected == AQUAFUNDED_URL:
                     self.assertNotIn('oessystems01', body)
                 if expected == AQUAPERPS_URL:
-                    self.assertIn('Referral code: oessystems01', body)
+                    self.assertNotIn('oessystems01', body)
         provider.stream.assert_not_called()
 
     def test_eyeball_only_uses_approved_information_and_respects_boundaries(self):

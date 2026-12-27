@@ -300,6 +300,10 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
                 if affiliate_reply and chunk == affiliate_reply:
                     from affiliate_registry import resource_links
                     data['resources'] = resource_links(chunk)
+                    for link in data['resources']:
+                        if 'affiliateTarget' in link:
+                            data['text'] = data['text'].replace(link['href'], '')
+                    data['text'] = '\n'.join(line.strip() for line in data['text'].splitlines() if line.strip())
                 yield ChatEvent('delta', data)
             duration = min(600000, int((time.monotonic() - request_started) * 1000))
             self.telemetry('response_completed', request_id=request_id,

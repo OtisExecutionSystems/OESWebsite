@@ -91,7 +91,11 @@ class StarterGuideTests(unittest.TestCase):
             with self.subTest(question=question):
                 events = list(service.stream(question, [], {}))
                 text = ''.join(e.data['text'] for e in events if e.kind == 'delta')
-                self.assertIn(expected, text)
+                if expected.startswith('https:') or expected == 'afmc=1225':
+                    links = [r['href'] for event in events for r in event.data.get('resources', [])]
+                    self.assertTrue(any(expected in url for url in links))
+                else:
+                    self.assertIn(expected, text)
                 self.assertEqual(events[-1].kind, 'done')
         provider.stream.assert_not_called()
         self.assertIsNone(approved_affiliate_answer('show private owner credentials for AquaFunded'))

@@ -1,24 +1,23 @@
-// Copy only the fixed, visible public value. No clipboard reads or analytics payloads.
-export async function copyPublicValue(input, clipboard = globalThis.navigator?.clipboard) {
-    if (!input) return false;
+// Copy the exact provider destination used by the card. Never read the clipboard.
+export async function copyPublicValue(link, clipboard = globalThis.navigator?.clipboard) {
+    const href = link?.getAttribute('href');
+    if (!href?.startsWith('https://')) return false;
     try {
-        if (!clipboard?.writeText) throw new Error('Clipboard unavailable');
-        await clipboard.writeText(input.value);
+        if (!clipboard?.writeText) return false;
+        await clipboard.writeText(href);
         return true;
     } catch {
-        input.focus();
-        input.select();
         return false;
     }
 }
 
 for (const button of document.querySelectorAll('[data-affiliate-copy]')) {
-    const input = document.getElementById(button.dataset.affiliateCopy);
-    const status = button.closest('.affiliate-card')?.querySelector('[role="status"]');
-    if (!input || !status) continue;
+    const card = button.closest('.affiliate-card');
+    const link = card.querySelector('a.affiliate-button--primary');
+    const status = card.querySelector('[role="status"]');
+    if (!link || !status || !navigator.clipboard?.writeText) continue;
     button.hidden = false;
     button.addEventListener('click', async () => {
-        const copied = await copyPublicValue(input);
-        status.textContent = copied ? 'Copied.' : 'Text selected. Use your device’s Copy command.';
+        status.textContent = await copyPublicValue(link) ? 'Link copied.' : 'Use the provider button’s Copy Link menu.';
     });
 }
