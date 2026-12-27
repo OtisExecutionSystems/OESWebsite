@@ -13,7 +13,7 @@ from .worker_protocol import (MAX_BODY, MAX_OUTPUT, JOB_SECONDS, LEASE_SECONDS,
                               POLL_SECONDS, canonical, decode, fields, messages_valid,
                               settings, signature, token, WORKER_FAILURE_CATEGORIES)
 from oes_telemetry import (MAX_ACK_EVENTS, MAX_BATCH_BYTES, MAX_BATCH_EVENTS,
-                           MAX_BUFFER_EVENTS, make_event, V2_EVENT_TYPES,
+                           MAX_BUFFER_EVENTS, make_event, V3_EVENT_TYPES,
                            TELEMETRY_TRANSPORT_VERSION)
 
 bp = Blueprint('worker', __name__)
@@ -63,12 +63,9 @@ class TelemetryBuffer:
         with self.lock:
             result, size = [], 2
             for event in self.events:
-                # Old collectors must continue receiving their supported events.
-                if version < 2 and event['event_type'] in V2_EVENT_TYPES:
-                    continue
-                if version < 3 and (event['event_type'] == 'guide_engagement' or (
-                        event['event_type'] == 'affiliate_link_activated' and
-                        event['dimensions']['affiliate_target'] not in ('aquafunded', 'aquaperps'))):
+                # The installed v2 lifecycle collector predates affiliate events.
+                # A v2 handshake alone cannot establish referral support.
+                if version < 3 and event['event_type'] in V3_EVENT_TYPES:
                     continue
                 encoded = canonical(event)
                 addition = len(encoded) + (1 if result else 0)

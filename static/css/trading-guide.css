@@ -41,6 +41,11 @@
 .tg .tg-rules{columns:2;column-gap:3rem;max-width:none;list-style:decimal-leading-zero;margin:1.8rem 0;padding-left:2rem}
 .tg-rules li{break-inside:avoid;margin:0;padding:.8rem 0 .8rem .45rem;border-bottom:1px solid var(--line);color:var(--ink)}
 .tg details{margin-top:1.2rem}
+.tg .tg-letter{margin-top:2rem;border-block:1px solid var(--line)}
+.tg-letter summary{padding:1.1rem 0;font-size:1.12rem}
+.tg-letter>div{max-width:68ch;margin:1.3rem auto 2.5rem}
+.tg-letter h3{margin-top:2.25rem;color:var(--mint)}
+.tg-letter p{margin-block:1.1rem}
 .tg .tg-note{font-size:.95rem;color:#bdcfc5;margin-top:1.6rem}
 @media(max-width:760px){
 .tg-grid,.tg-hero,.starter-banner{grid-template-columns:1fr}

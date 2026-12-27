@@ -81,7 +81,7 @@ identifiers, purchases and commissions are not sent as this event. The local Vis
 Intelligence report shows counts per affiliate slug.
 
 The collector advertises transport v3 and keeps the v1 stored envelope. V1
-receives its original events. V2 also receives the original two affiliate targets.
+receives its original events. The installed V2 lifecycle collector predates affiliate events, so V2 receives no referral or guide events.
 V3 adds the expanded registry, guide-prefixed targets and guide_engagement with
 one allowlisted guide_action, product and surface. Upgrade both ends together.
 Older collectors cannot persist newer actions and the bounded queue can overflow.

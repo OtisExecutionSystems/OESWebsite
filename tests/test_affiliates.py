@@ -152,14 +152,15 @@ class AffiliateTests(unittest.TestCase):
             self.assertEqual(report[f'{EVENT}:affiliate_target:aquaperps'], 1)
             self.assertEqual(report[f'{EVENT}:affiliate_target:aquafunded'], 1)
 
-    def test_older_worker_can_drain_ordinary_events_while_v2_events_wait(self):
+    def test_older_worker_can_drain_ordinary_events_while_v3_events_wait(self):
         buffer = TelemetryBuffer()
         buffer.emit(EVENT, dimensions={'product': 'oeswebsite', 'surface': 'web',
                     'affiliate_target': 'aquaperps', 'destination': 'affiliate'})
         buffer.emit('request_accepted', outcome='accepted')
         self.assertEqual([e['event_type'] for e in buffer.batch(1)], ['request_accepted'])
         buffer.acknowledge([e['event_id'] for e in buffer.batch(1)])
-        self.assertEqual([e['event_type'] for e in buffer.batch(2)], [EVENT])
+        self.assertEqual(buffer.batch(2), [])
+        self.assertEqual([e['event_type'] for e in buffer.batch(3)], [EVENT])
         with self.assertRaises(ValueError):
             make_event(EVENT, dimensions={'affiliate_target': 'unapproved'})
         # Actual signed relay response uses negotiated schema (dispatch here is isolated).
@@ -168,6 +169,8 @@ class AffiliateTests(unittest.TestCase):
         relay.session = {'telemetry': 1}
         self.assertEqual(relay._telemetry_response({})['telemetry'], [])
         relay.session['telemetry'] = 2
+        self.assertEqual(relay._telemetry_response({})['telemetry'], [])
+        relay.session['telemetry'] = 3
         self.assertEqual(relay._telemetry_response({})['telemetry'][0]['event_type'], EVENT)
 
 

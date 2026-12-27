@@ -14,7 +14,7 @@ MAX_BUFFER_EVENTS = 512
 MAX_ACK_EVENTS = 24
 # Transport capability version; the persisted event envelope stays v1.
 TELEMETRY_TRANSPORT_VERSION = 3
-V2_EVENT_TYPES = frozenset({'affiliate_link_activated'})
+V3_EVENT_TYPES = frozenset({'affiliate_link_activated', 'guide_engagement'})
 
 EVENT_TYPES = frozenset({
     'core_started', 'core_stopped', 'core_restarted', 'configuration_checked',

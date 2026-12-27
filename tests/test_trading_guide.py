@@ -44,6 +44,18 @@ class StarterGuideTests(unittest.TestCase):
             self.assertEqual(self.client.get('/community/' + key).location, url)
         self.assertEqual(self.client.get('/community/unknown').status_code, 404)
 
+    def test_founder_letter_is_optional_and_complete(self):
+        page = self.page('/trading-starter-guide')
+        intro, letter = page.split('<details class="tg-letter" id="founder-message">')
+        self.assertIn('I trade, research markets and build software.', intro)
+        letter = letter.split('</details>')[0]
+        self.assertIn("<summary>Read the Full Founder's Message</summary>", letter)
+        for phrase in ('ChaseINGreen was founded', 'drawdown limits', 'Never Trade Money',
+                       'Legitimate Opportunities', 'Protect What You Have Earned',
+                       'Control Your Emotions', 'We Learn Together', 'Discipline Before Comfort',
+                       'constructive criticism', 'Otis Young II, Founder'):
+            self.assertIn(phrase, letter)
+
     def test_channel_and_checkout_notice(self):
         route = '/chaseingreen/onboarding/aquafunded'
         for query, tag in [('', '121w'), ('?source=other', '121w'), ('?source=guide', '1225')]:
