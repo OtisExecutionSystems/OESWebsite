@@ -395,6 +395,25 @@ class OutboundWorker:
         received_event = False
         ready_reported = False
         try:
+            # Hosted errors before delivery leave the established local path intact.
+            # Relay errors after delivery must never trigger a second answer.
+            draft = None
+            if getattr(self, 'owner_routing', False):
+                try:
+                    from .intelligence import live_draft
+                    draft = live_draft(job['messages'], request_id or job['job'], attempt,
+                                       deadline, self.cancelled, self.stop)
+                except Exception:
+                    LOG.warning('worker hosted route unavailable, retaining local inference')
+            if draft:
+                for offset in range(0, len(draft), 1024):
+                    send(draft[offset:offset+1024], done=offset+1024 >= len(draft))
+                completed = True
+                self._telemetry_event('inference_completed', request_id=request_id,
+                                      attempt=attempt, outcome='success',
+                                      duration_ms=int((time.monotonic()-started)*1000))
+                self._telemetry_runtime('last_inference_success', int(time.time()))
+                return
             # An unloaded model may not return HTTP headers until loading completes.
             # The cold allowance is bounded by the existing per-job deadline; after
             # open, reads return to the normal ten-second socket timeout.
@@ -406,6 +425,7 @@ class OutboundWorker:
             response = open_response(self.local, request, open_timeout)
             opened = True
             self._set_response_timeout(response, OLLAMA_READ_SECONDS)
+            first_content = None
             total, pending, last_send = 0, '', time.monotonic()
             for line in bounded_lines(response, started, job['seconds']):
                 received_event = True
@@ -433,6 +453,8 @@ class OutboundWorker:
                                           dimensions={'inference_state': inference_state})
                     ready_reported = True
                 text = message['content']
+                if text and first_content is None:
+                    first_content = time.monotonic()-started
                 total += len(text)
                 if total > MAX_OUTPUT:
                     raise WorkerFailure('output_limit')
@@ -445,6 +467,12 @@ class OutboundWorker:
                         raise WorkerFailure('ollama_protocol_malformed_event')
                     send(pending, done=True)
                     completed = True
+                    if getattr(self, 'owner_routing', False):
+                        try:
+                            from .intelligence import record_local
+                            record_local(first_content, started, value)
+                        except Exception:
+                            pass
                     duration = min(600000, int((time.monotonic() - started) * 1000))
                     self._telemetry_event('inference_completed', request_id=request_id,
                                           attempt=attempt, duration_ms=duration,

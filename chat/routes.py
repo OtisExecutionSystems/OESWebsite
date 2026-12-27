@@ -168,7 +168,7 @@ def chat():
                                  *args, continuity_store=continuity_store,
                                  clarification_store=clarification_store)
         from .outbound_provider import OutboundWorkerProvider, disconnect_aware
-        if isinstance(provider, OutboundWorkerProvider):
+        if isinstance(provider, OutboundWorkerProvider) or hasattr(provider, 'cancel'):
             stream = disconnect_aware(stream, provider)
         try:
             for event in stream:

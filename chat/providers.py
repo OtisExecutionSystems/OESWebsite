@@ -184,6 +184,9 @@ class OpenAICompatibleProvider:
 
 
 def create_provider(config):
+    if config['OES_CHAT_PROVIDER'] == 'eyeball_controlled':
+        from worker.intelligence import RoutedProvider
+        return RoutedProvider(public_only=True)
     if config['OES_CHAT_PROVIDER'] == 'outbound_worker':
         from .outbound_provider import OutboundWorkerProvider
         return OutboundWorkerProvider(config)

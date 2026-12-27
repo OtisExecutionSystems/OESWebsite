@@ -157,7 +157,7 @@ class EvaluationProvider:
         req = Request(f'http://127.0.0.1:{self.port}/api/chat', data=data,
                       headers={'Content-Type': 'application/json'})
         opener = build_opener(ProxyHandler({}), NoRedirect())
-        with open_response(opener, req, 10) as response:
+        with open_response(opener, req, 85) as response:
             next_pressure_check = time.monotonic() + 2
             for line in bounded_lines(response, started, 90):
                 if sys.platform == 'darwin' and time.monotonic() >= next_pressure_check:

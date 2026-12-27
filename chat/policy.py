@@ -121,6 +121,7 @@ def approved_product_overview(message):
     """Only serve approved copy for a standalone product overview request."""
     if re.fullmatch(
         r"\s*(?:what does (?:oes )?joining nvidia inception mean(?: for oes)?"
+        r"|what is the relationship between oes and nvidia inception"
         r"|what is oes(?:['’]s)? nvidia inception membership"
         r"|is oes (?:a )?member of nvidia inception)[?!.\s]*",
         message, re.I,

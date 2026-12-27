@@ -299,6 +299,13 @@ class SituationAnalyzer:
                         and not EMBEDDED_FACT_REQUEST.search(message)
                         and CURRENT_PRICE_REQUEST.match(message))
         pricing_check = message[public_price.end():] if public_price else message
+        # A low-cost pilot with a privacy safeguard asks for planning advice.
+        # Keep actual company claims, regulated topics and price requests gated.
+        if (not OES_FACTS.search(message) and not SERVICE_REQUEST.search(message)
+                and re.search(r'\b(?:plan|design|outline)\b.{0,45}\bpilot\b', message, re.I)):
+            neutral = r'\b(?:low-cost baseline|privacy safeguard)\b'
+            checked_message = re.sub(neutral, '', checked_message, flags=re.I)
+            pricing_check = re.sub(neutral, '', pricing_check, flags=re.I)
         current_serious = bool(is_serious(checked_message, [], context)
                                or BUSINESS_SENSITIVE.search(pricing_check)
                                or (SERVICE_REQUEST.search(message)

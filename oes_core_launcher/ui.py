@@ -66,6 +66,9 @@ class LauncherUI:
         from .visitor_center import VisitorCenter
         self.visitor_center = VisitorCenter(self.notebook, self.telemetry)
         self.notebook.add(self.visitor_center, text='Visitor Intelligence')
+        if (local_data_dir() / 'eyeball-intelligence.sqlite3').is_file():
+            from .intelligence import Intelligence
+            self.notebook.add(Intelligence(self.notebook), text='Intelligence')
         self.activity = self._build_event_tree(self.tabs['Activity'])
         self.audit = self._build_event_tree(self.tabs['Audit'])
         controls = tk.Frame(self.root)

@@ -10,6 +10,9 @@ def main():
     # Never print configuration or raw exceptions (which can contain request data).
     try:
         worker = OutboundWorker(dict(os.environ))
+        if sys.platform == 'win32':
+            from oes_core_launcher.config import local_data_dir
+            worker.owner_routing = (local_data_dir() / 'eyeball-intelligence.sqlite3').is_file()
 
         def control():
             # Optional cross-platform launcher control channel. Manual console startup

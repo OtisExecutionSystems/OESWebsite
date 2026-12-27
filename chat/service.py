@@ -291,6 +291,8 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
         yield ChatEvent("start", {"request_id": request_id})
 
         def emit(text, chunks=None, done_data=None):
+            if hasattr(self.provider, 'mark_visible'):
+                self.provider.mark_visible(time.monotonic() - request_started)
             for chunk in chunks if chunks is not None else (text,):
                 yield ChatEvent('delta', {'text': chunk})
             duration = min(600000, int((time.monotonic() - request_started) * 1000))

@@ -19,6 +19,10 @@ class CREDENTIALW(ctypes.Structure):
 
 
 class WindowsCredentialStore:
+    target = TARGET
+    pattern = r'[0-9a-f]{64}'
+    comment = 'OES outbound worker credential'
+
     def __init__(self, advapi=None):
         if advapi is None:
             if not hasattr(ctypes, 'WinDLL'):
@@ -37,24 +41,30 @@ class WindowsCredentialStore:
 
     def read(self):
         pointer = ctypes.POINTER(CREDENTIALW)()
-        if not self.api.CredReadW(TARGET, CRED_TYPE_GENERIC, 0, ctypes.byref(pointer)):
+        if not self.api.CredReadW(self.target, CRED_TYPE_GENERIC, 0, ctypes.byref(pointer)):
             return None
         try:
             item = pointer.contents
             raw = ctypes.string_at(item.CredentialBlob, item.CredentialBlobSize)
             value = raw.decode('ascii')
-            return value if re.fullmatch(r'[0-9a-f]{64}', value) else None
+            return value if re.fullmatch(self.pattern, value) else None
         finally:
             self.api.CredFree(pointer)
 
     def write(self, secret, worker_id):
-        if not re.fullmatch(r'[0-9a-f]{64}', secret or ''):
-            raise ValueError('Secret must be 64 lowercase hexadecimal characters')
+        if not re.fullmatch(self.pattern, secret or ''):
+            raise ValueError('Invalid credential format')
         blob = secret.encode('ascii')
         buffer = (ctypes.c_ubyte * len(blob)).from_buffer_copy(blob)
-        credential = CREDENTIALW(Type=CRED_TYPE_GENERIC, TargetName=TARGET,
-                                 Comment='OES outbound worker credential',
+        credential = CREDENTIALW(Type=CRED_TYPE_GENERIC, TargetName=self.target,
+                                 Comment=self.comment,
                                  CredentialBlobSize=len(blob), CredentialBlob=buffer,
                                  Persist=CRED_PERSIST_LOCAL_MACHINE, UserName=worker_id)
         if not self.api.CredWriteW(ctypes.byref(credential), 0):
             raise OSError('Windows Credential Manager rejected the credential')
+
+
+class EyeballCredentialStore(WindowsCredentialStore):
+    target = 'OES Core/Eyeball OpenAI'
+    pattern = r'sk-[A-Za-z0-9_-]{30,500}'
+    comment = 'OES Eyeball OpenAI project'

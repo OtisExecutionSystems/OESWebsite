@@ -82,7 +82,10 @@ class HostedEvaluation:
                         value = usage.get(field)
                         if type(value) is int:
                             call[field] = value
-                    if (event != 'response.completed' or result.get('model') != MODEL
+                    call['cached_tokens'] = (usage.get('input_tokens_details') or {}).get('cached_tokens', 0)
+                    if (type(call['cached_tokens']) is not int
+                            or not 0 <= call['cached_tokens'] <= call.get('input_tokens', -1)
+                            or event != 'response.completed' or result.get('model') != MODEL
                             or result.get('service_tier') not in {'default', None}
                             or not 0 < call.get('input_tokens', 0) <= MAX_INPUT
                             or not 0 <= call.get('output_tokens', -1) <= MAX_OUTPUT):
