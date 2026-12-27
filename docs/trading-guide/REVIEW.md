@@ -1,6 +1,36 @@
 # Trading Starter Guide · Founder review
 
-Reviewed December 27, 2026. Review branch only. Production and AWS unchanged.
+## December 27 release decision — HOLD
+
+The original review below is historical. Do not deploy this candidate.
+The separate approved Gold rollout reached ECS revision 14 with one running task.
+Both crawler requests returned the Gold tags. The live PNG matched the approved
+GitHub bytes. Production still returns 404 on /trading-starter-guide.
+The candidate merges fb9ab8d and preserves the original concise introduction
+above the [full founder message](founder-desktop.png) ([mobile](founder-mobile.png)).
+The native disclosure opens with Enter and closes with Space.
+
+The installed collector uses a different version 2 contract from the affiliate
+branch. Direct validation against that installed implementation accepted a normal
+session event and rejected guide, legacy affiliate and guide affiliate events.
+The candidate now reserves all three for v3. An older worker can continue
+processing ordinary events but cannot persist the new counts. The bounded
+queue is not durable. Preserve local launcher changes when coordinating an
+upgrade. Verify the active v3 handshake, delivery, acknowledgement and durable
+report before release. Do not activate a hybrid inference provider.
+
+Owner storage was provisioned separately from the application. No endpoint
+or public resource was added. Physical Android and Apple sign-off remains open.
+The live homepage, products, ChaseINGreen, setup, existing AquaFunded 121w
+guide, product query routes and health returned 200. All eight guide destinations
+were reachable, including Crypto.com in Chrome, and the two Discord server names
+and expirations below remained unchanged. The guide passed automated WCAG A/AA
+checks with the full message expanded at 1440 and 390 CSS pixels. This does
+not establish physical-device or assistive technology acceptance.
+
+## Original branch review
+
+Reviewed December 27, 2026 before the release checks.
 
 [Desktop homepage](landing-desktop.png) · [Mobile homepage](landing-mobile.png) · [Desktop announcement](home-desktop.png) · [Mobile announcement](home-mobile.png) · [Full desktop guide](guide-desktop.png) · [Full mobile guide](guide-mobile.png)
 
