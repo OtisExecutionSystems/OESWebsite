@@ -181,6 +181,7 @@ class CoreController:
                     dimensions={'component':'model', 'state':'verified'})
                 env = os.environ.copy()
                 env.update(config.worker_environment(secret))
+                env['OES_CORE_SUPERVISED'] = '1'
                 flags = getattr(subprocess, 'CREATE_NO_WINDOW', 0)
                 self.process = self.popen([str(executable), '-m', 'worker'], cwd=str(self.root),
                                           env=env, stdin=subprocess.PIPE,
@@ -215,9 +216,9 @@ class CoreController:
             except Exception:
                 self._publish(ollama='Unknown')
         code = process.poll()
-        if self.process is process:
+        if self.process is process and code is not None:
             self.process = None
-            if not self._closing.is_set() and code is not None:
+            if not self._closing.is_set():
                 self._publish(core='Needs Attention', worker='Exited',
                               relay='Disconnected', detail='Worker exited unexpectedly')
 

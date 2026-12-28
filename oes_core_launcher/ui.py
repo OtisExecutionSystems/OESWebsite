@@ -7,8 +7,7 @@ from PIL import Image
 import pystray
 
 from .config import local_data_dir
-from .controller import CoreController
-from .credentials import WindowsCredentialStore
+from .service import ServiceClient
 from .instance import SingleInstance
 from .telemetry import (TAB_METRICS, TelemetryStore, console_view, copy_text,
                         format_diagnostics, format_tab)
@@ -24,7 +23,7 @@ class LauncherUI:
         self.root.title('OES Core')
         self.root.geometry('820x610')
         self.root.minsize(760, 540)
-        self.root.protocol('WM_DELETE_WINDOW', self.hide)
+        self.root.protocol('WM_DELETE_WINDOW', self.exit)
         icon_path = Path(__file__).parent / 'assets' / 'oes-eyeball.ico'
         self.root.iconbitmap(default=str(icon_path))
         self.telemetry = None
@@ -72,17 +71,16 @@ class LauncherUI:
         self.activity = self._build_event_tree(self.tabs['Activity'])
         self.audit = self._build_event_tree(self.tabs['Audit'])
         controls = tk.Frame(self.root)
-        controls.pack(pady=5)
-        tk.Button(controls, text='Restart OES Core', command=self.restart).pack(side='left', padx=4)
-        tk.Button(controls, text='Stop OES Core', command=self.stop).pack(side='left', padx=4)
-        self.controller = CoreController(secret_store=WindowsCredentialStore(),
-                                         callback=self.on_status,
-                                         telemetry_store=self.telemetry)
+        controls.pack(side='bottom', before=self.notebook, pady=5)
+        tk.Button(controls, text='Start Service', command=self.start_service).pack(side='left', padx=4)
+        tk.Button(controls, text='Restart Service', command=self.restart).pack(side='left', padx=4)
+        tk.Button(controls, text='Stop Service', command=self.stop).pack(side='left', padx=4)
+        self.controller = ServiceClient(self.on_status)
         image = Image.open(icon_path)
         self.tray = pystray.Icon('oes-core', image, 'OES Core', pystray.Menu(
             pystray.MenuItem('Open Status', self.show, default=True),
-            pystray.MenuItem('Restart OES Core', self.restart),
-            pystray.MenuItem('Stop OES Core', self.stop),
+            pystray.MenuItem('Restart Service', self.restart),
+            pystray.MenuItem('Stop Service', self.stop),
             pystray.MenuItem('Exit', self.exit)))
         self.instance = SingleInstance(local_data_dir() / 'launcher.lock')
         self.root.after(1000, self._refresh_loop)
@@ -161,8 +159,8 @@ class LauncherUI:
         self.root.after(0, self.root.deiconify)
         self.root.after(0, self.refresh_telemetry)
 
-    def hide(self):
-        self.root.withdraw()
+    def start_service(self, *_):
+        threading.Thread(target=self.controller.start, daemon=True).start()
 
     def restart(self, *_):
         threading.Thread(target=self.controller.restart, daemon=True).start()
@@ -184,5 +182,5 @@ class LauncherUI:
             self.root.destroy()
             return
         self.tray.run_detached()
-        threading.Thread(target=self.controller.start, daemon=True).start()
+        threading.Thread(target=self.controller.observe, daemon=True).start()
         self.root.mainloop()

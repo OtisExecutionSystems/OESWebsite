@@ -313,8 +313,8 @@ class LauncherTests(unittest.TestCase):
             'description': 'OES Core / Eyeball',
         })
         self.assertIn("GetFolderPath('Desktop')", script)
-        self.assertIn("GetFolderPath('Startup')", script)
-        self.assertEqual(script.count("'OES Core.lnk'"), 2)
+        self.assertNotIn("GetFolderPath('Startup')", script)
+        self.assertEqual(script.count("'OES Core.lnk'"), 1)
         for name in ('OES_WORKER_SHARED_KEY', 'OES_WORKER_ID', 'OES_WORKER_RELAY_URL'):
             self.assertNotIn(name, script + repr(metadata))
         self.assertNotIn("-m worker", script)
@@ -331,7 +331,7 @@ class LauncherTests(unittest.TestCase):
             second = shortcut_script(root)
         self.assertEqual(first, second)
         self.assertEqual(first.count('$shell.CreateShortcut($path)'), 1)
-        self.assertEqual(first.count('Install-OesCoreShortcut (Join-Path'), 2)
+        self.assertEqual(first.count('Install-OesCoreShortcut (Join-Path'), 1)
         self.assertNotIn('Start-Process', first)
 
 

@@ -11,21 +11,26 @@ inference, relay communication, or public chat policy.
 3. Run `.venv\Scripts\python.exe -m oes_core_launcher.provision` once. Enter the
    rotated shared key in the masked provisioning window. It is stored as a Generic Credential
    named `OES Core/Outbound Worker` in Windows Credential Manager.
-4. Run `.venv\Scripts\python.exe -m oes_core_launcher.install_shortcut` once.
-   This installs or updates both the desktop shortcut and the per-user Windows
-   Startup shortcut named **OES Core**.
-5. OES Core launches automatically at Windows sign-in. Double-click **OES Core**
-   on the desktop to start it manually. For direct development startup, run
-   `.venv\Scripts\pythonw.exe -m oes_core_launcher`.
+4. Run .\oes_core_launcher\install_service.ps1 as the signed-in owner. It registers
+   **OES Eyeball Service** at user logon in Task Scheduler with limited privileges.
+   Remove the legacy OES Core dashboard sign-in shortcut when migrating.
+5. Run .\.venv\Scripts\python.exe -m oes_core_launcher.install_shortcut to set up
+   the desktop console. Opening it attaches to the existing service.
 
-Normal startup never asks for or displays the secret. Stop sends a private stdin
-control message to the launcher-owned worker and waits before using bounded process
-termination as a fallback. Ollama is probed every ten seconds; no inference is used
-for health checks and the model may unload normally.
+## Windows lifecycle
 
-The shortcuts contain only the Python executable path, module name, working directory,
-description, and icon path. They contain no worker credential or other secret. Re-running
-the installer updates the same two `OES Core.lnk` files without launching OES Core.
+The dashboard only observes the service. X closes the console without stopping
+production.
+Use the desktop shortcut to return. The Intelligence panel reads the same usage ledger.
+
+**Stop Service** intentionally stops the production worker using the existing private
+control pipe. This persists through sign-in until **Start Service** is selected.
+The shared Ollama application stays available. **Restart Service** refreshes the worker.
+The per-user task requires the owner to be signed in, including while locked. It
+cannot serve while Windows is asleep or signed out. The existing heartbeat and
+reconnect loop restore relay connectivity on wake. Task Scheduler restarts a failed
+host after one minute. Independent file locks protect the host and worker. No
+credentials, prompts or replies enter the service status file or task arguments.
 
 ## Operations console telemetry
 

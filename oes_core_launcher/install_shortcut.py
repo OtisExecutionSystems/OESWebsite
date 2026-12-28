@@ -1,4 +1,4 @@
-"""Install per-user desktop and sign-in shortcuts. No credentials enter them."""
+"""Install per-user desktop shortcut. No credentials enter them."""
 import subprocess
 from pathlib import Path
 from .controller import python_path, repository_root
@@ -27,7 +27,6 @@ def shortcut_script(root=None):
     metadata = shortcut_metadata(root)
     return (
         "$desktop=[Environment]::GetFolderPath('Desktop');"
-        "$startup=[Environment]::GetFolderPath('Startup');"
         "$shell=New-Object -ComObject WScript.Shell;"
         "function Install-OesCoreShortcut($path){"
         "$link=$shell.CreateShortcut($path);"
@@ -38,14 +37,14 @@ def shortcut_script(root=None):
         f"$link.Description={ps_quote(metadata['description'])};$link.Save()"
         "};"
         "Install-OesCoreShortcut (Join-Path $desktop 'OES Core.lnk');"
-        "Install-OesCoreShortcut (Join-Path $startup 'OES Core.lnk')"
+
     )
 
 
 def main():
     subprocess.run(['powershell.exe', '-NoProfile', '-NonInteractive', '-Command',
                     shortcut_script()], check=True)
-    print('OES Core desktop and sign-in shortcuts installed for the current user.')
+    print('OES Core desktop shortcut installed for the current user.')
 
 
 if __name__ == '__main__':

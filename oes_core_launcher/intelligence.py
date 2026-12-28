@@ -33,6 +33,11 @@ class Intelligence(ttk.Frame):
         title = ttk.Frame(self)
         title.pack(fill='x')
         ttk.Label(title, text='Eyeball  /  Intelligence', font=('Segoe UI', 16, 'bold')).pack(side='left')
+        from .service import ServiceClient
+        self.service = ServiceClient(lambda _: None)
+        for label, action in [('Stop Service', self.service.stop), ('Start Service', self.service.start)]:
+            ttk.Button(title, text=label, command=lambda fn=action: threading.Thread(
+                target=fn, daemon=True).start()).pack(side='right', padx=4)
         selector = ttk.Combobox(title, values=MODES, state='readonly', textvariable=self.mode, width=12)
         selector.pack(side='right')
         selector.bind('<<ComboboxSelected>>', lambda _: change(self.path, mode=self.mode.get()))
@@ -111,7 +116,10 @@ class Intelligence(ttk.Frame):
                 gap = hosted_tokens - (posted['tokens']-posted['baseline_tokens'])
                 requests = count - (posted['requests']-posted['baseline_requests'])
                 self.report.set(f"Project snapshot {date(posted['at'])}   |   {posted['requests']} calls / {posted['tokens']:,} tokens   |   local minus posted change   {requests:+} calls / {gap:+,} tokens")
-            self.release.set('Production · OpenAI primary for eligible turns' if gate=='Enabled' and s['mode']!='Ollama' else 'Production · local only')
+            from .service import read_status
+            status = read_status()
+            route = 'OpenAI primary for eligible turns' if gate=='Enabled' and s['mode']!='Ollama' else 'local only'
+            self.release.set(f'Service {status.worker} · Relay {status.relay} · Configured for {route}')
             self.balance.set(f"Verified credit {usd(s['credit'])}  ·  {date(s['verified'])}  ·  expires {date(s['expiry'])}  ·  hosted {gate}")
             self.limits.set(f"{count} hosted calls  |  receipts {usd(spent)}  |  unresolved {usd(held-spent)}  |  {MAX_PER_MINUTE}/min  |  project totals are snapshots")
             self.rows.delete(*self.rows.get_children())
@@ -130,4 +138,5 @@ if __name__=='__main__':
     root.title('OES Core · Eyeball Intelligence')
     root.geometry('1080x720')
     Intelligence(root).pack(fill='both',expand=True)
+    root.protocol('WM_DELETE_WINDOW', root.destroy)
     root.mainloop()
