@@ -5,8 +5,8 @@ import tkinter as tk
 from tkinter import ttk
 from datetime import datetime
 import time
-from worker.intelligence import (MODEL, MODES, MAX_CALLS, MAX_AGE, MAX_USD_MICRO,
-    change, connect, transaction, default_path, settings, totals, allowed, canary_open)
+from worker.intelligence import (MODEL, MODES, MAX_PER_MINUTE, ROUNDING,
+    change, connect, transaction, default_path, settings, totals, allowed)
 
 
 def seconds(n):
@@ -58,7 +58,7 @@ class Intelligence(ttk.Frame):
         self.rows.pack(fill='both',expand=True)
         self.release = tk.StringVar()
         ttk.Label(self,textvariable=self.release).pack(anchor='w')
-        ttk.Label(self,text='Local controls apply to preview. Production always retains Ollama. OpenAI Disconnect or Ollama mode stops hosted dispatch.').pack(anchor='w')
+        ttk.Label(self,text='Production uses OpenAI first for public conversations. Ollama handles private turns and fallback. OpenAI Disconnect or Ollama mode stops hosted dispatch.').pack(anchor='w')
         ttk.Label(self,text='Token rate includes network time. Blank values are unavailable. Disconnect blocks new dispatches.').pack(anchor='w',pady=5)
         self.refresh()
         for provider in self.status:
@@ -100,11 +100,10 @@ class Intelligence(ttk.Frame):
                 posted = None
                 if db.execute("SELECT 1 FROM sqlite_master WHERE name='project_readings' AND type='table'").fetchone():
                     posted = db.execute('SELECT * FROM project_readings ORDER BY at DESC LIMIT 1').fetchone()
-                live = db.execute('SELECT remaining,until FROM canary').fetchone() if canary_open(db) else None
                 rows=db.execute('SELECT * FROM calls ORDER BY id DESC LIMIT 12').fetchall()
             self.mode.set(s['mode'])
             self.summary.set('   |   '.join(f'{p}   {i or 0:,} in / {o or 0:,} out' for p,i,o in usage)
-                             + '   |   Est. credit after local use ' + usd(s['credit']-spent))
+                             + '   |   Est. credit after local use ' + usd(max(0,s['credit']-held-ROUNDING)))
             date=lambda x:datetime.fromtimestamp(x).strftime('%b %d %H:%M')
             gate='Enabled' if allowed(s,count,held,time.time()) else 'Blocked'
             if posted:
@@ -112,10 +111,9 @@ class Intelligence(ttk.Frame):
                 gap = hosted_tokens - (posted['tokens']-posted['baseline_tokens'])
                 requests = count - (posted['requests']-posted['baseline_requests'])
                 self.report.set(f"Project snapshot {date(posted['at'])}   |   {posted['requests']} calls / {posted['tokens']:,} tokens   |   local minus posted change   {requests:+} calls / {gap:+,} tokens")
-            self.release.set(('Production public questions   |   ' + str(live[0]) + ' hosted attempts left until ' + date(live[1]))
-                             if live and gate=='Enabled' and s['mode']!='Ollama' else 'Production hosted route off')
-            self.balance.set(f"Credit snapshot {usd(s['credit'])}  ·  {date(s['verified'])}  ·  expires {date(s['expiry'])}  ·  hosted {gate}")
-            self.limits.set(f"{count}/{MAX_CALLS} hosted calls   |   est. {usd(spent)}   |   held {usd(held)} of {usd(MAX_USD_MICRO)}   |   check by {date(s['verified']+MAX_AGE)}")
+            self.release.set('Production · OpenAI primary for eligible turns' if gate=='Enabled' and s['mode']!='Ollama' else 'Production · local only')
+            self.balance.set(f"Verified credit {usd(s['credit'])}  ·  {date(s['verified'])}  ·  expires {date(s['expiry'])}  ·  hosted {gate}")
+            self.limits.set(f"{count} hosted calls  |  receipts {usd(spent)}  |  unresolved {usd(held-spent)}  |  {MAX_PER_MINUTE}/min  |  project totals are snapshots")
             self.rows.delete(*self.rows.get_children())
             for r in rows:
                 speed=f"{r['output']/r['elapsed']:.1f}" if r['output'] and r['elapsed'] else '—'

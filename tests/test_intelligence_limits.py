@@ -43,29 +43,28 @@ class IntelligenceLimits(unittest.TestCase):
             s = settings(db)
         self.assertTrue(allowed(s,0,0,self.now))
         self.assertFalse(allowed(s,0,0,self.now-1))
-        self.assertFalse(allowed(s,0,0,self.now+86400))
-        self.assertFalse(allowed(dict(s,expiry=self.now+3600),0,0,self.now))
-        self.assertFalse(allowed(dict(s,credit=1000000),0,0,self.now))
+        self.assertTrue(allowed(s,0,0,self.now+86400))
+        self.assertFalse(allowed(dict(s,expiry=self.now+120),0,0,self.now))
+        self.assertFalse(allowed(dict(s,credit=RESERVE),0,0,self.now))
         self.assertFalse(allowed(s,MAX_CALLS,0,self.now))
-        self.assertFalse(allowed(s,0,100000-RESERVE+1,self.now))
+        self.assertFalse(allowed(s,0,120000000-RESERVE+1,self.now))
 
-    def test_live_route_armed_only_once(self):
-        from worker.intelligence import arm_canary, canary_open, eligible
-        import sqlite3
-        arm_canary(self.path)
-        with self.assertRaises(sqlite3.OperationalError):
-            arm_canary(self.path)
-        for i in range(4):
+    def test_persistent_route_and_settlement(self):
+        for i in range(12):
             reserve(self.path, 'OpenAI','live-public','Hybrid',str(i))
             with transaction(self.path) as db:
-                db.execute("UPDATE calls SET state='complete'")
-        with self.assertRaises(Blocked):
-            reserve(self.path,'OpenAI','live-public','Hybrid','extra')
+                db.execute("UPDATE calls SET state='complete', cost=150")
         with transaction(self.path) as db:
-            self.assertFalse(canary_open(db))
-        system = {'role':'system','content':'private'}
-        self.assertFalse(eligible([system,{'role':'user','content':'What is OES?'}]))
-        self.assertTrue(eligible([system,{'role':'user','content':'How does rain form?'}]))
+            self.assertEqual(tuple(totals(db)), (12,1800,1800))
+
+    def test_public_context(self):
+        from worker.intelligence import public_payload
+        msgs = [{'role':'system','content':'private'}, {'role':'user','content':'Explain gravity'},
+                {'role':'assistant','content':'a private reply'}, {'role':'user','content':'Tell me more'}]
+        self.assertNotIn('private',public_payload(msgs)[1]['content'])
+        self.assertTrue(public_request([msgs[0],dict(msgs[1],content='Cómo funciona ChaseINGreen?')]))
+        msgs[1]['content']='my account is private'
+        self.assertFalse(public_request(msgs))
 
     def test_duplicate_turn_survives_restart(self):
         reserve(self.path,'OpenAI','analysis','Hybrid','one-turn')
@@ -91,4 +90,4 @@ class IntelligenceLimits(unittest.TestCase):
         for prompt in ('my password', 'How does rain form? me@example.org', 'payment information'):
             self.assertFalse(public_request([public[0], dict(public[1],content=prompt)]))
         self.assertEqual(choose(public[1]['content'])[0],'OpenAI')
-        self.assertEqual(choose('hi u quirky eyeball')[0],'Ollama')
+        self.assertEqual(choose('hi u quirky eyeball')[0],'OpenAI')

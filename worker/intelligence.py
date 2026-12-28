@@ -15,9 +15,12 @@ from chat.providers import ChatEvent
 
 # USD millionths. Round up, charge uncached when cache accounting is unavailable.
 RESERVE = (MAX_INPUT * 10 + MAX_OUTPUT * 50 + 99) // 100
-MAX_CALLS = 32
-MAX_USD_MICRO = 100000
-MAX_AGE = 86400
+MAX_USD_MICRO = 120_000_000
+MAX_CALLS = 1_000_000
+MAX_PER_MINUTE = 30
+# The UI balance is rounded to cents. Always retain a full cent.
+ROUNDING = 10_000
+from .public_intent import FACTS, intent, language_instruction
 MODES = ('Ollama', 'OpenAI', 'Hybrid')
 
 
@@ -56,7 +59,7 @@ def settings(db):
 
 
 def totals(db):
-    return db.execute("""SELECT count(*),coalesce(sum(reserved),0),coalesce(sum(cost),0)
+    return db.execute("""SELECT count(*),coalesce(sum(CASE WHEN state='complete' AND cost BETWEEN 0 AND reserved THEN cost ELSE reserved END),0),coalesce(sum(cost),0)
                          FROM calls WHERE provider='OpenAI'""").fetchone()
 
 
@@ -71,9 +74,9 @@ def change(path, **values):
 
 
 def allowed(s, count, held, now):
-    return (s['hosted_on'] == 1 and s['verified'] <= now < min(
-        s['expiry'] - 3600, s['verified'] + MAX_AGE) and count < MAX_CALLS
-        and held + RESERVE <= min(s['credit'] - 1_000_000, MAX_USD_MICRO))
+    return (s['hosted_on'] == 1 and s['verified'] <= now < s['expiry'] - 120
+            and 0 <= count < MAX_CALLS and 0 <= held
+            and held + RESERVE + ROUNDING <= min(s['credit'], MAX_USD_MICRO))
 
 
 def reserve(path, provider, reason, mode, turn=None):
@@ -84,10 +87,11 @@ def reserve(path, provider, reason, mode, turn=None):
         if s['mode'] != mode or mode not in (provider, 'Hybrid'):
             raise Blocked('Routing changed')
         if hosted:
-            if reason == 'live-public':
-                if not canary_open(db):
-                    raise Blocked('Canary closed')
-                db.execute('UPDATE canary SET remaining=remaining-1')
+            recent = db.execute("SELECT count(*) FROM calls WHERE provider='OpenAI' AND at>?", (now-60,)).fetchone()[0]
+            if recent >= MAX_PER_MINUTE:
+                raise Blocked('Rate limit')
+            if db.execute("SELECT 1 FROM calls WHERE at>? LIMIT 1", (now+5,)).fetchone():
+                raise Blocked('Check clock')
             db.execute('CREATE TABLE IF NOT EXISTS hosted_turns(turn TEXT PRIMARY KEY)')
             if turn:
                 if not db.execute('INSERT OR IGNORE INTO hosted_turns VALUES(?)', (turn,)).rowcount:
@@ -123,21 +127,17 @@ def connect(path, provider, port=11435):
 
 
 def choose(text):
-    # Only the dispatch class is retained. Keep banter on the local GPU.
-    if len(text) > 110 or any(w in text.lower() for w in (
-            'compare', 'explain', 'why ', 'how does', 'plan ', 'reason', 'calculate',
-            'how many', 'trade-off', 'what is oes', 'what does oes')):
-        return 'OpenAI', 'analysis'
-    return 'Ollama', 'conversation'
+    return 'OpenAI', 'primary'
 
 
 class RoutedProvider:
-    def __init__(self, path=None, port=11435, *, public_only=False):
+    def __init__(self, path=None, port=11435, *, public_only=True, comparison=None):
         self.path = path or default_path()
         self.port = port
         self.public_only = public_only
+        self.comparison = comparison
         self.calls = []
-        self.canary = False
+        self.live = False
         self.turn = uuid4().hex
         self.cancelled = threading.Event()
 
@@ -167,12 +167,14 @@ class RoutedProvider:
             target, reason = 'Ollama', 'private-local'
         elif mode == 'Hybrid' and not s['local_on']:
             target, reason = 'OpenAI', 'local-off'
+        if self.comparison in ('OpenAI', 'Ollama') and mode == 'Hybrid' and not self.live and not self.public_only:
+            target, reason = self.comparison, 'evaluation'
         choices = [target]
-        if self.canary:
-            if target != 'OpenAI' or not eligible(messages):
+        if self.live:
+            if target != 'OpenAI' or not public_request(messages):
                 raise Blocked('Outside live scope')
             reason = 'live-public'
-        if mode == 'Hybrid' and target == 'OpenAI' and not self.canary:
+        if mode == 'Hybrid' and target == 'OpenAI' and not self.live and not self.comparison:
             choices.append('Ollama')
         for provider in choices:
             try:
@@ -203,7 +205,7 @@ class RoutedProvider:
                 if provider == 'OpenAI' and self.public_only:
                     outgoing = public_payload(messages)
                 flight = DraftFlight(engine, outgoing, call)
-                limit = 8 if self.canary else (20 if provider == 'OpenAI' else 90)
+                limit = 8 if self.live else (20 if provider == 'OpenAI' else 90)
                 while not flight.done.wait(.1):
                     if self.cancelled.is_set() or time.monotonic() - started >= limit:
                         break
@@ -226,7 +228,7 @@ class RoutedProvider:
                     db.execute("""UPDATE calls SET state=?, first=?, elapsed=?, input=?,output=?,
                                cached=?,cost=? WHERE id=?""",
                                (state, call.get('first_content_s'), elapsed,n,out,cached,cost,identity))
-                    if provider == 'OpenAI' and (not chunks or cost is None or cost > RESERVE):
+                    if provider == 'OpenAI' and (cost is None or cost > RESERVE or not chunks):
                         db.execute('UPDATE settings SET hosted_on=0')
             if chunks:
                 yield ChatEvent('delta', {'text': ''.join(chunks)})
@@ -238,34 +240,7 @@ class RoutedProvider:
 
 # Never export arbitrary visitor text, prior messages, or browser observations.
 def public_request(messages):
-    return (len(messages) == 2 and messages[0]['role'] == 'system'
-            and messages[-1]['role'] == 'user'
-            and messages[-1]['content'].lower().strip(' ?!.') in PUBLIC_QUESTIONS)
-
-
-LIVE_TOPICS = frozenset({'how does rain form', 'why is the sky blue',
-                         'explain how photosynthesis works', 'explain machine learning in simple terms'})
-
-
-def eligible(messages):
-    return public_request(messages) and messages[-1]['content'].lower().strip(' ?!.') in LIVE_TOPICS
-
-
-def arm_canary(path):
-    # Enrollment is single-use. Neither restart nor a dashboard toggle can refill it.
-    with transaction(path) as db:
-        s = settings(db)
-        count, held, _ = totals(db)
-        if not allowed(s, count, held, time.time()) or s['mode'] != 'Hybrid':
-            raise Blocked('Verify credit and hybrid mode first')
-        db.execute('CREATE TABLE canary(remaining INTEGER, until REAL)')
-        db.execute('INSERT INTO canary VALUES(4,?)', (time.time()+3600,))
-
-
-def canary_open(db):
-    return (db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='canary'").fetchone()
-            is not None and db.execute('SELECT 1 FROM canary WHERE remaining>0 AND until>?',
-                                       (time.time(),)).fetchone() is not None)
+    return intent(messages, PUBLIC_QUESTIONS) is not None
 
 
 def record_local(first, started, record):
@@ -275,8 +250,6 @@ def record_local(first, started, record):
         return
     elapsed = time.monotonic()-started
     with transaction(path) as db:
-        if not db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='canary'").fetchone():
-            return
         db.execute('''INSERT INTO calls(at,provider,reason,state,reserved,first,elapsed,input,
                      output,cached,cost) VALUES(?, 'Ollama','live-local','complete',0,?,?,?,?,0,0)''',
                    (time.time()-elapsed,first,elapsed,record.get('prompt_eval_count'),record.get('eval_count')))
@@ -286,14 +259,14 @@ def record_local(first, started, record):
 
 def live_draft(messages, turn, attempt, deadline, cancelled, stop):
     # No system prompt from the job, no transcript, no dynamic user data.
-    if (attempt != 1 or not eligible(messages) or not default_path().is_file()
+    if (attempt != 1 or not public_request(messages) or not default_path().is_file()
             or time.monotonic()+12 >= deadline or cancelled.is_set() or stop.is_set()):
         return None
     with transaction(default_path()) as db:
-        if not canary_open(db) or settings(db)['mode'] == 'Ollama':
+        if settings(db)['mode'] == 'Ollama':
             return None
     provider = RoutedProvider(public_only=True)
-    provider.canary = True
+    provider.live = True
     provider.cancelled = cancelled
     provider.set_trace(turn, attempt)
     text = ''.join(event.data['text'] for event in provider.stream(messages) if event.kind == 'delta')
@@ -307,20 +280,18 @@ def live_draft(messages, turn, attempt, deadline, cancelled, stop):
 
 
 def public_payload(messages):
-    # Only constants and a canonical public question cross the network.
-    # Never interpolate a system message, even from our own relay.
-    from chat.policy import SYSTEM_IDENTITY, PUBLIC_CONTEXT, FACTUAL_DISCIPLINE
-    if not public_request(messages):
+    from chat.policy import SYSTEM_IDENTITY, FACTUAL_DISCIPLINE
+    question = intent(messages, PUBLIC_QUESTIONS)
+    if not question:
         raise Blocked('Outside hosted privacy scope')
-    question = messages[-1]['content'].lower().strip(' ?!.')
-    return [{'role': 'system', 'content': '\n'.join((
-        SYSTEM_IDENTITY, PUBLIC_CONTEXT, FACTUAL_DISCIPLINE,
-        'Answer the public question briefly in English. Use only approved facts about OES.'))},
-        {'role': 'user', 'content': question + '?'}]
+    return [{'role':'system', 'content':'\n'.join((
+        SYSTEM_IDENTITY, FACTS, FACTUAL_DISCIPLINE, language_instruction(question),
+        'Answer the last question briefly in the visitor language. Previous questions give context. '
+        'Use only the supplied OES facts. Do not add links.'))},
+        {'role':'user','content':question}]
 
 
-# Exact, non-personal public intents for the initial controlled release. Production
-# dispatches use canonical questions, never a visitor transcript or tracking fields.
+# Additional reviewed examples for comparison runs.
 PUBLIC_QUESTIONS = frozenset({
     'how does rain form', 'why is the sky blue', 'how do solar panels work',
     'explain how photosynthesis works', 'explain machine learning in simple terms',
