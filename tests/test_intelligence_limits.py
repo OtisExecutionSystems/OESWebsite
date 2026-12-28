@@ -83,6 +83,23 @@ class IntelligenceLimits(unittest.TestCase):
         with self.assertRaises(Blocked):
             public_payload(messages + messages)
 
+    def test_snapshot_cannot_replenish_or_change_project(self):
+        from tools.eyeball_reconcile import reconcile
+        with transaction(self.path) as db:
+            db.execute('CREATE TABLE project_readings(at REAL PRIMARY KEY,requests INTEGER,tokens INTEGER,baseline_requests INTEGER,baseline_tokens INTEGER)')
+            db.execute("INSERT INTO project_readings VALUES(1,10,200,10,200)")
+        with self.assertRaises(ValueError):
+            reconcile(self.path,'different',10,150,50,'120')
+        with self.assertRaises(ValueError):
+            reconcile(self.path,'test',9,150,50,'120')
+        self.assertEqual(reconcile(self.path,'test',10,150,50,'10'), (0,0))
+        reconcile(self.path,'test',11,160,50,'120')
+        with transaction(self.path) as db:
+            self.assertEqual(settings(db)['credit'],10000000)
+        reconcile(self.path,'test',11,160,50,'0')
+        with self.assertRaises(Blocked):
+            reserve(self.path,'OpenAI','analysis','Hybrid')
+
     def test_local_privacy_boundary(self):
         public = [{'role':'system','content':'OES'}, {'role':'user','content':'How does rain form?'}]
         self.assertTrue(public_request(public))
