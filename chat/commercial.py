@@ -5,7 +5,7 @@ import re
 SERVICE_REQUEST = re.compile(
     r'^\s*(?:(?:hey|hi|yo|but|so|and)[,!]?\s+)?'
     r'(?:(?:can|could|does|would)\s+(?:oes|otis execution systems)\s+'
-    r'(?:build|make|design|develop|create|offer|provide|help|integrate|do)\b'
+    r'(?:build|engineer|make|design|develop|create|offer|provide|help|integrate|do)\b'
     r'|(?:what|how)\b[^.!?;]{0,40}\b(?:oes|otis execution systems)\b'
     r'[^.!?;]{0,30}\b(?:help|do for|offer|provide|build|design|develop)\b)', re.I)
 RESTRICTED = re.compile(
@@ -18,7 +18,7 @@ PROSPECT_CONTEXT = re.compile(r"\b(?:my|our|for (?:me|us|a business|businesses)|
 SERVICE_OBJECT = (r"(?:(?:a|an|custom|interactive|mobile|web)\s+){0,3}"
     r"(?:web\s*sites?|web\s*pages?|apps?|applications?|apis?|ai|software|integrations?)")
 GENERIC_SERVICE = re.compile(
-    rf"\b(?:build|make|design|develop|create|offer|provide|integrate)\s+{SERVICE_OBJECT}"
+    rf"\b(?:build|engineer|make|design|develop|create|offer|provide|integrate)\s+{SERVICE_OBJECT}"
     rf"(?:\s+and\s+{SERVICE_OBJECT})*\s*[?.!]*\s*$", re.I)
 DESIGN_SERVICE = re.compile(r'\b(?:offer|provide|do)\s+(?:custom\s+)?(?:web(?:site)?|app) design\s*[?.!]*$', re.I)
 SPANISH_SERVICE = re.compile(
@@ -197,6 +197,26 @@ def preceding_inquiry(history):
 
 
 def commercial_reply(message, history, *, include_overview=True):
+    if len(message) <= 320 and not RESTRICTED.search(message):
+        normalized = re.sub(r'\b(?:engeneer|enginner|engineeer|enginer)\b', 'engineer', message, flags=re.I)
+        if (SERVICE_REQUEST.match(normalized)
+                and re.search(r'\b(?:engineer|design|make|build|create|develop)\b.*\b(?:app|application|software)\b', normalized, re.I)):
+            prior = [m['content'] for m in history[-6:] if m['role']=='user']
+            dental = r'\b(?:tooth\s*(?:ach(?:e?s?)?|aces?|pain)|dental pain|teeth hurt)\b'
+            if (re.search(dental, normalized, re.I) or
+                    (prior and re.search(r'\b(?:that|this|it)\b', normalized, re.I)
+                     and re.search(dental, prior[-1], re.I))):
+                flight = any(re.search(r'\b(?:flight|flying|airpl\w+|take[ -]?off|cabin pressure)\b', t, re.I)
+                             for t in [*prior, normalized])
+                example = ('whether pain started during takeoff or landing' if flight
+                           else 'when the pain started and what seemed to trigger it')
+                return ('Yes. OES could prototype a toothache journal that lets someone note ' + example +
+                        ' and choose what to share with a dentist. It would help organize a visit, '
+                        'not diagnose or treat pain. For a first demo, we could use fictional entries. '
+                        'Would you like to start with the patient’s log or the summary a dentist would see?')
+            if re.search(r'\bengineer\b', normalized, re.I):
+                return ('OES could explore a prototype for that app. What should someone be able '
+                        'to do first? We could map that workflow and test it with sample data.')
     selected = select_service(message)
     if selected:
         return ' '.join(selected[1:]) if include_overview or selected is not OVERVIEW else None

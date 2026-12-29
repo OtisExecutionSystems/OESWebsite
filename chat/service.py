@@ -273,6 +273,12 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
         elif visitor_advice:
             instruction += self.discovery_experiment.advice_instruction()
 
+        # The selector already has the authoritative facts. Drop only the
+        # duplicate product overview if the mandatory pair would overflow.
+        if (state.requires_oes_facts and not serious and not state.business_services
+                and context_cost([{'content': instruction}, {'content': message}]) > CONTEXT_BUDGET):
+            instruction = instruction.replace('\n\n' + PUBLIC_CONTEXT, '', 1)
+
         # Grounded selection receives no untrusted conversation prose. Ordinary and
         # hypothetical turns retain only conversational exchanges, excluding earlier
         # grounded requests and their deterministic assistant fallbacks.
