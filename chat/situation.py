@@ -1,6 +1,7 @@
 """Request-local observations and response constraints, never visitor profiling."""
 from dataclasses import dataclass, asdict
 import re
+from .commercial import project_answer
 from .policy import RUSH_NAME, is_serious, HARMLESS_TEASING, CASUAL_VOICE, TEASING_STYLE, affiliate_request
 from .localization import DETERMINISTIC_RESPONSES
 
@@ -251,8 +252,14 @@ def conversational_history(history):
     result = []
     lookup_limitations = set(DETERMINISTIC_RESPONSES['lookup_limitation'].values())
     suppress_assistant = False
-    for item in bounded_history(history):
+    recent = bounded_history(history)
+    for index, item in enumerate(recent):
         if item['role'] == 'user':
+            # Keep project context for the commercial and scoping routes only.
+            # Reconstruct the route from visitor turns, never assistant claims.
+            if project_answer(item['content'], recent[:index], {}) is not None:
+                suppress_assistant = True
+                continue
             suppress_assistant = not business_conversation_kind(item['content'], {}) and bool(
                                          is_serious(item['content'], [], {})
                                       or BUSINESS_SENSITIVE.search(item['content'])

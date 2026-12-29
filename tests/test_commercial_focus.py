@@ -50,6 +50,18 @@ def test_no_unsafe_or_stale_scoping():
     assert project_answer('How much for an app?', [], {'section':'government'}) is None
 
 
+def test_project_exchanges_do_not_pollute_new_question_or_retry():
+    from chat.situation import conversational_history
+    history = []
+    for message in ('Can u biuld a webiste for my shop?', 'How much?',
+                    'You are a fucking idiot!', 'I asked for a damn estimate.'):
+        ask(message, history)
+    assert conversational_history(history) == []
+    new = [dict(role='user', content='Why do ears pop during airplane takeoff?'),
+           dict(role='assistant', content='Air pressure changes.')]
+    assert conversational_history(history + new) == new
+
+
 def test_tone_boundary():
     for draft in ['Calm down, buddy.', 'Stop being frustrated.', 'You hurt my feelings.',
                   'Give me another chance.', "I'll learn from your feedback.", 'I hear your frustration.']:
