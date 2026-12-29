@@ -1,4 +1,7 @@
+import hashlib
 import os
+from pathlib import Path
+import re
 
 from flask import Flask, abort, redirect, render_template, request, url_for
 import rush_and_risk
@@ -10,6 +13,44 @@ from product_intelligence import init_product_intelligence
 app = Flask(__name__)
 init_chat(app)
 init_product_intelligence(app)
+
+
+def _site_styles():
+    """Prepare only repository-owned assets, once per application process."""
+    root = Path(app.static_folder) / 'css'
+
+    def critical(name):
+        source = (root / name).read_text(encoding='utf-8')
+        if '</style' in source.lower():
+            raise ValueError(f'Invalid embedded stylesheet: {name}')
+        # Keep CSS tokens and cascade intact while avoiding repeated file banners.
+        source = re.sub(r'/\*.*?\*/', '', source, flags=re.S)
+        return '\n'.join(line.strip() for line in source.splitlines() if line.strip())
+
+    # Preserve the standalone entry point for old HTML. On shared pages load its
+    # modules directly so the theme and navigation cannot fail with one GET.
+    main = critical('style.css')
+    imports = re.compile(r'^@import url\("\./([a-z-]+\.css)"\);$', re.M)
+    modules = imports.findall(main)
+    if not modules or modules[0] != 'navigation.css':
+        raise ValueError('Expected navigation first in the shared cascade')
+    return dict(navigation=critical(modules[0]), modules=modules[1:],
+                foundation=imports.sub('', main).strip(), guide=critical('product-guide.css'),
+                versions={'css/' + p.name: hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+                          for p in root.glob('*.css')})
+
+
+_SITE_STYLES = _site_styles()
+app.jinja_env.globals['site_styles'] = _SITE_STYLES
+
+
+@app.url_defaults
+def stylesheet_version(endpoint, values):
+    # Container layers can have zero mtimes. Avoid relying on date/size validators.
+    if endpoint == 'static':
+        digest = _SITE_STYLES['versions'].get(values.get('filename'))
+        if digest:
+            values.setdefault('v', digest)
 
 # Public website freshness and product endpoints live here so templates do not
 # duplicate release-sensitive values.

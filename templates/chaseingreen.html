@@ -4,7 +4,7 @@
 {% block description %}Explore ChaseInGreen, a trading research, risk planning and journaling companion for iPhone and iPad.{% endblock %}
 {% block og_title %}ChaseInGreen | Otis Execution Systems{% endblock %}
 {% block og_description %}Research markets, plan risk, and review trades with ChaseInGreen on iPhone and iPad.{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/product-guide.css') }}">{% endblock %}
+{% block page_styles %}<style data-oes-product-guide>{{ site_styles.guide | safe }}</style>{% endblock %}
 {% block content %}
 <div class="product-guide" data-marketing-page="chaseingreen">
   <header class="guide-hero">

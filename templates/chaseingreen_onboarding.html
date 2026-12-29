@@ -4,7 +4,7 @@
 {% block description %}Start using ChaseInGreen and find its App Store, setup, support and privacy resources.{% endblock %}
 {% block og_title %}ChaseInGreen Onboarding Center | OES{% endblock %}
 {% block og_description %}The ChaseInGreen setup path and help resources in one place.{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/product-guide.css') }}">{% endblock %}
+{% block page_styles %}<style data-oes-product-guide>{{ site_styles.guide | safe }}</style>{% endblock %}
 {% block content %}
 <div class="product-guide" data-marketing-page="onboarding">
   <p class="guide-label"><a href="{{ url_for('chaseingreen_overview') }}">ChaseInGreen</a></p>

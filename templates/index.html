@@ -24,7 +24,7 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/era.css') }}">
   <link rel="preload" as="image" href="{{ url_for('static', filename='images/oes-compute-corridor.webp') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/inception-cinematic.css') }}">
-  <link rel="stylesheet" href="/static/css/trading-guide.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/trading-guide.css') }}">
 </head>
 <body id="top" data-rush-testflight="{{ rush.TESTFLIGHT }}" data-rush-status="{{ rush.STATUS }}" data-sportfolio-url="{{ sportfolio_web_url }}">
   {% if openai_ads_pixel_id %}

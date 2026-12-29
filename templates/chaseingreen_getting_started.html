@@ -4,7 +4,7 @@
 {% block description %}Install ChaseInGreen, start with Free, and find subscription, support and privacy information.{% endblock %}
 {% block og_title %}Getting Started with ChaseInGreen | OES{% endblock %}
 {% block og_description %}Install ChaseInGreen, choose Free or Gold, and find support and privacy resources.{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/product-guide.css') }}">{% endblock %}
+{% block page_styles %}<style data-oes-product-guide>{{ site_styles.guide | safe }}</style>{% endblock %}
 {% block content %}
 <div class="product-guide" data-marketing-page="getting_started">
   <header>

@@ -43,6 +43,10 @@ across its website, mobile applications and connected technology services.
 {% endblock %}
 
 
+{% block page_styles %}
+<link rel="stylesheet" href="{{ url_for('static', filename='css/privacy-policy.css') }}">
+{% endblock %}
+
 {% block body_class %}
 privacy-page
 {% endblock %}

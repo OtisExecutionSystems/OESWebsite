@@ -4,7 +4,7 @@
 {% block description %}An eight-step educational guide to AquaFunded simulated accounts, program rules, platform setup and ChaseInGreen.{% endblock %}
 {% block og_title %}AquaFunded Setup Guide | ChaseInGreen and OES{% endblock %}
 {% block og_description %}Educational steps for AquaFunded simulated accounts, MatchTrader access, and ChaseInGreen planning.{% endblock %}
-{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/product-guide.css') }}">{% endblock %}
+{% block page_styles %}<style data-oes-product-guide>{{ site_styles.guide | safe }}</style>{% endblock %}
 {% block content %}
 <div class="product-guide" data-marketing-page="aquafunded">
   <header>

@@ -4,8 +4,8 @@
 {% block og_title %}Trading Starter Guide | OES{% endblock %}
 {% block og_description %}Protect your capital, profits and relationships. A first lesson, 14 community principles and step-by-step platform guides.{% endblock %}
 {% block page_styles %}
-<link rel="stylesheet" href="/static/css/trading-guide.css">
-<link rel="stylesheet" href="/static/css/eyeball-chat.css">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/trading-guide.css') }}">
+<link rel="stylesheet" href="{{ url_for('static', filename='css/eyeball-chat.css') }}">
 {% endblock %}
 {% macro destination(slug, label, help) %}
 <p class="tg-note">OES may earn compensation through this link. Check current terms, eligibility and costs. No reward is guaranteed.</p>

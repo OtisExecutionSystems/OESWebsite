@@ -93,10 +93,11 @@ IMPORTANT RULES:
         type="image/svg+xml"
     >
 
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}"
-    >
+    <style data-oes-navigation>{{ site_styles.navigation | safe }}</style>
+    {% for module in site_styles.modules %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ module) }}">
+    {% endfor %}
+    <style data-oes-foundation>{{ site_styles.foundation | safe }}</style>
 
     <link
         rel="stylesheet"
