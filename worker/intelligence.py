@@ -279,13 +279,31 @@ def live_draft(messages, turn, attempt, deadline, cancelled, stop):
     return text
 
 
+def local_messages(messages):
+    # Keep the local system contract, including retry instructions. Only
+    # replace history for self-contained, reviewed science explanations.
+    from .knowledge import evidence
+    from chat.worker_protocol import context_cost, CONTEXT_BUDGET
+    question = intent(messages, PUBLIC_QUESTIONS)
+    facts = evidence(question) if question else ''
+    if facts:
+        compact = [dict(messages[0], content=messages[0]['content'] + '\n' + facts),
+                   dict(role='user', content=question.splitlines()[-1])]
+        if context_cost(compact) <= CONTEXT_BUDGET:
+            return compact
+    return messages
+
+
 def public_payload(messages):
     from chat.policy import SYSTEM_IDENTITY, FACTUAL_DISCIPLINE
+    from .knowledge import evidence
     question = intent(messages, PUBLIC_QUESTIONS)
     if not question:
         raise Blocked('Outside hosted privacy scope')
+    if evidence(question):
+        question = question.splitlines()[-1]
     return [{'role':'system', 'content':'\n'.join((
-        SYSTEM_IDENTITY, FACTS, FACTUAL_DISCIPLINE, language_instruction(question),
+        SYSTEM_IDENTITY, FACTS, FACTUAL_DISCIPLINE, language_instruction(question), evidence(question),
         'Answer the last question briefly in the visitor language. Previous questions give context. '
         'Use only the supplied OES facts. Do not add links.'))},
         {'role':'user','content':question}]

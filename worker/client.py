@@ -380,7 +380,11 @@ class OutboundWorker:
                 # Retry only a specifically unaccepted batch, never an ambiguous HTTP result.
                 self.cancelled.wait(0.1)
 
-        payload = canonical({'model': 'llama3.2', 'messages': job['messages'], 'stream': True,
+        messages = job['messages']
+        if getattr(self, 'owner_routing', False):
+            from .intelligence import local_messages
+            messages = local_messages(messages)
+        payload = canonical({'model': 'llama3.2', 'messages': messages, 'stream': True,
                              'options': {'num_predict': 600, 'num_ctx': CONTEXT_BUDGET}})
         request = Request('http://127.0.0.1:11434/api/chat', data=payload,
                           headers={'Content-Type': 'application/json'})

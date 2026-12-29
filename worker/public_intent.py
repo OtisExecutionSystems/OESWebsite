@@ -1,5 +1,6 @@
 """Only reconstruct public questions from reviewed language and topic constants."""
 import re
+from .knowledge import natural
 
 FACTS = """Otis Execution Systems LLC (OES) is based in Detroit, Michigan.
 OES builds apps, APIs, automation and data systems. Eyeball helps website visitors.
@@ -35,7 +36,11 @@ for greeting in GREETINGS:
             SALUTATIONS[phrase.casefold()] = phrase
 FORM, TOPIC, END = map(index, (FORMS,TOPICS,ENDINGS))
 
-def canonical(text, reviewed):
+PUBLIC_WORDS = index(word for topic in TOPICS for word in topic.split()
+                     if word.casefold() not in {'i','my','me','you'})
+
+
+def canonical(text, reviewed, prior=()):
     if not isinstance(text,str) or len(text)>240:
         return None
     text=' '.join(text.casefold().strip(' ¿¡?!.').split())
@@ -47,7 +52,7 @@ def canonical(text, reviewed):
     text=re.sub(r'^(?:hey eyeball |eyeball |please |can you |could you )','',text)
     match=PATTERN.fullmatch(text)
     if not match:
-        return None
+        return natural(text, PUBLIC_WORDS, prior)
     form,topic,other,end=match.groups()
     return FORM[form]+' '+TOPIC[topic]+(' and '+TOPIC[other] if other else '')+(' '+END[end] if end else '')
 
@@ -61,7 +66,7 @@ def intent(messages, reviewed):
         if i%2:
             continue  # Never transmit assistant history.
         text=item.get('content')
-        question=canonical(text,reviewed)
+        question=canonical(text,reviewed,questions)
         if not question and questions and isinstance(text,str):
             question=index(FOLLOW).get(text.casefold().strip(' ?!.'))
         if not question:
