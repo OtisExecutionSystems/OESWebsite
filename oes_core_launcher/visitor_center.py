@@ -81,12 +81,12 @@ class VisitorCenter(ttk.Frame):
               ('Inference attempts', metric('inference_attempted')), ('Corrections', metric('correction_attempted')),
               ('Mean / p50 / p95 (ms)', ' / '.join(str(latency[k]) if latency[k] is not None else '—'
                  for k in ('mean_ms', 'p50_ms', 'p95_ms'))), ('Retained percentile samples', latency['samples'])])
-        group('Business opportunities (existing operational classifications)', [
+        group('Inquiry statistics (request classifications, not leads)', [
               (key.rsplit(':', 1)[-1].replace('_', ' ').capitalize(), value)
               for key, value in sorted(counts.items())
               if key.startswith('situation_classified:interaction_kind:')])
         group('Network activity and business leads', [('Visitor network, business intent and leads', 'Collection disabled')])
-        group('Infrastructure', [('AWS costs and model tokens', 'No verified feed')])
+        group('Infrastructure', [('AWS costs', 'No verified feed'), ('Provider token usage', 'See Intelligence')])
         self.days = data['days']
         self.draw(self.days)
 

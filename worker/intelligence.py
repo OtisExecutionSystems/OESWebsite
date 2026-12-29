@@ -131,7 +131,8 @@ def choose(text):
 
 
 class RoutedProvider:
-    def __init__(self, path=None, port=11435, *, public_only=True, comparison=None):
+    def __init__(self, path=None, port=11435, *, public_only=True, comparison=None, comparison_model=None):
+        self.comparison_model = comparison_model
         self.path = path or default_path()
         self.port = port
         self.public_only = public_only
@@ -167,7 +168,9 @@ class RoutedProvider:
             target, reason = 'Ollama', 'private-local'
         elif mode == 'Hybrid' and not s['local_on']:
             target, reason = 'OpenAI', 'local-off'
-        if self.comparison in ('OpenAI', 'Ollama') and mode == 'Hybrid' and not self.live and not self.public_only:
+        if self.comparison in ('OpenAI', 'Ollama') and not self.live and not self.public_only:
+            if mode not in ('Hybrid', self.comparison):
+                raise Blocked('Provider excluded by routing mode')
             target, reason = self.comparison, 'evaluation'
         choices = [target]
         if self.live:
@@ -201,6 +204,8 @@ class RoutedProvider:
                 else:
                     from tools.eyeball_conversation_eval import EvaluationProvider
                     engine = EvaluationProvider(self.port, False)
+                    if self.comparison == 'Ollama' and not self.live and self.comparison_model:
+                        engine.model = self.comparison_model
                 outgoing = messages
                 if provider == 'OpenAI' and self.public_only:
                     outgoing = public_payload(messages)

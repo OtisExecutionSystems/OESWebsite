@@ -123,7 +123,8 @@ def verify_model(port, expected_digest, expected_version):
 
 
 class EvaluationProvider:
-    def __init__(self, port, fixture):
+    def __init__(self, port, fixture, *, model=None):
+        self.model = model or MODEL
         self.port = port
         self.fixture = fixture
         self.calls = []
@@ -152,7 +153,7 @@ class EvaluationProvider:
             return
 
         self.check_memory_pressure()
-        data = json.dumps({'model': MODEL, 'messages': messages, 'stream': True,
+        data = json.dumps({'model': self.model, 'messages': messages, 'stream': True,
                            'options': {'num_ctx': CONTEXT_BUDGET, **GENERATION}}).encode()
         req = Request(f'http://127.0.0.1:{self.port}/api/chat', data=data,
                       headers={'Content-Type': 'application/json'})
