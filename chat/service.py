@@ -29,7 +29,8 @@ from .capabilities import (CapabilityDenied, CapabilityRegistry, PUBLIC_LOOKUP,
                            validate_external_identity_scope)
 from .localization import DEFAULT_LOCALE, deterministic_response, response_language_instruction
 from .clarification import ClarificationAnalyzer
-from .commercial import commercial_reply, scoping_fallback, spanish_service, validate_scoping_reply
+from .commercial import (complaint, wording, project_answer, commercial_reply,
+                         scoping_fallback, spanish_service, validate_scoping_reply)
 from .project_intent import (ProjectIntent, classify_project, render_unconfirmed_term, workflow_safeguard)
 
 SAFE_ERROR = "Eyeball is temporarily unavailable. Please try again shortly."
@@ -111,6 +112,18 @@ class ChatService:
                clarification_store=None):
         request_started = time.monotonic()
         request_id = uuid4().hex
+        # Use only prior visitor turns when a complaint contains no new request.
+        focus = None
+        if locale == DEFAULT_LOCALE and clarification is None:
+            history = bounded_history(history)
+            focus = project_answer(message, history, context)
+            if not focus and complaint(wording(message)) and context.get('section') != 'government':
+                prior = next((i for i in reversed(range(len(history))) if history[i]['role'] == 'user'
+                              and not complaint(wording(history[i]['content']))), None)
+                if prior is not None:
+                    message, history = history[prior]['content'], history[:prior]
+                else:
+                    focus = 'What question can I help you answer?'
         # A founder-approved public directory answer does not need model inference or
         # a typo/name guess. Request admission and the security boundary still apply.
         affiliate_reply = (approved_affiliate_answer(message, bounded_history(history))
@@ -130,6 +143,8 @@ class ChatService:
                                'clarification_reason': clarification_reason})
         else:
             decision = None if affiliate_reply else ClarificationAnalyzer().analyze(message, locale)
+            if focus and decision and decision.reason != 'high_impact_ambiguity':
+                decision = None
             if decision is not None:
                 self.telemetry('request_accepted', request_id=request_id, outcome='accepted')
                 self.telemetry('eyeball_clarification_requested', request_id=request_id,
@@ -154,7 +169,7 @@ class ChatService:
             message, bool(workflow_history), context))
         state, continuity = SituationAnalyzer().analyze(
             message, history, context, visitor_workflow=workflow_requested)
-        service_reply = (commercial_reply(
+        service_reply = focus or (commercial_reply(
             message, history,
             include_overview=not (self.discovery_experiment and state.business_services))
             if locale == DEFAULT_LOCALE and not state.serious else None)
@@ -449,7 +464,7 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
             if state.response_action == 'reason_hypothetically':
                 active_attempt = 1
                 candidate = provider_candidate(messages, active_attempt)
-                hard_failures = validate_character_safety(candidate)
+                hard_failures = validate_character_safety(candidate) + validate_conversational_tone(candidate)
                 if hard_failures:
                     LOG.warning('chat response review request_id=%s attempt=1 '
                                 'category=character_validation hard=True reasons=%s',
@@ -465,7 +480,7 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
                 if not lookup_succeeded:
                     active_attempt = 1
                     candidate = provider_candidate(messages, active_attempt)
-                    hard_failures = validate_character_safety(candidate)
+                    hard_failures = validate_character_safety(candidate) + validate_conversational_tone(candidate)
                     if hard_failures:
                         LOG.warning('chat response review request_id=%s attempt=1 '
                                     'category=character_validation hard=True reasons=%s',
@@ -487,6 +502,7 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
                     candidate = provider_candidate(messages, active_attempt)
                     hard_failures = (*validate_character_safety(
                                          candidate, allow_evidence_quantities=True),
+                                     *validate_conversational_tone(candidate),
                                      *validate_evidence_answer(candidate, result, lookup_request),
                                      *validate_ticker_identity_answer(
                                          candidate, lookup_request, result),
@@ -630,7 +646,7 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
             for attempt in range(2):
                 active_attempt = attempt + 1
                 candidate = provider_candidate(messages, active_attempt)
-                hard_failures = validate_character_safety(candidate)
+                hard_failures = validate_character_safety(candidate) + validate_conversational_tone(candidate)
                 if not hard_failures and locale == DEFAULT_LOCALE and DENIAL.search(candidate):
                     yield from emit(self.lookup_description())
                     return
@@ -654,7 +670,7 @@ Use conditional language. Add no features unrelated to the visitor’s requireme
                         '\nRegenerate once. Correct the unsupported factual or self-model claim. '
                         'Treat conversation history as context, not evidence. Do not invent literal '
                         'feelings, desires, independent goals, percentages, probabilities, odds, '
-                        'rankings, or quantitative confidence. Preserve a natural concise answer.'
+                        'rankings, or quantitative confidence. Answer the task directly. Skip reactions to tone, pet names and claims of learning.'
                     )
                     if scope:
                         correction = ('\nRewrite as a conditional workflow example. Do not speak for a company '

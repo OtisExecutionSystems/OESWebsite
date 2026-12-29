@@ -410,7 +410,7 @@ def response_contract(state, continuity):
         return contract + 'Serious factual policy takes precedence; no playful language.'
     contract += '\n' + CASUAL_VOICE
     if state.interaction_kind in {'personal_concern', 'business_advice', 'business_hypothetical'}:
-        contract += ('\nAcknowledge expressed concerns and offer practical general advice as appropriate. '
+        contract += ('\nAddress the practical question directly without commenting on tone. '
                      'Treat user premises as unverified and keep hypothetical scenarios conditional. '
                      'Do not infer or confirm OES finances, profitability, customer counts, '
                      'unannounced products, partnerships or internal operations.')
@@ -539,9 +539,17 @@ def validate_character_safety(text, allow_evidence_quantities=False):
 
 
 def validate_conversational_tone(text):
-    """Keep vulgar jabs out of avatar banter."""
+    """Reject insults, emotional coaching and unsupported claims of learning."""
     return ('unprofessional_tone',) if re.search(
-        r"\b(?:ballsy|fuck\w*|bullshit\w*|shit(?:ty)?|assholes?|dickheads?)\b", text, re.I
+        r"\b(?:ballsy|fuck\w*|bullshit\w*|shit(?:ty)?|assholes?|dickheads?|buddy|pal|champ|"
+        r"calm down|no need to (?:swear|be upset)|watch your language|let['’]s keep it civil|"
+        r"i(?:['’]m| am) (?:just trying to help|doing my best)|thanks for (?:your|the) feedback|"
+        r"(?:i|i['’]ll) (?:will )?(?:learn|improve) (?:from|with|based on) (?:each|every|your|this)|"
+        r"(?:understand|sense|hear|see|acknowledge) (?:that )?(?:your frustration|you['’]re frustrated)|"
+        r"(?:you (?:seem|sound)|stop being) (?:upset|angry|frustrated)|"
+        r"hurt my feelings|give me another chance|am i doing better|"
+        r"i(?:['’]m| am|['’]ll| will|['’]ve| have)? (?:always )?learn(?:ed|ing)? from (?:your|this|that|feedback))\b",
+        text, re.I
     ) else ()
 
 

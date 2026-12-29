@@ -32,13 +32,18 @@ class ClarificationTests(unittest.TestCase):
     def post(self, message, **extra):
         return self.client.post('/api/chat', json={'message': message, **extra})
 
-    def test_harmless_typo_proceeds_unchanged(self):
+    def test_harmless_typo_gets_direct_answer(self):
         for message in ('freeking eyeball', 'can u hlp me make a webiste'):
             with self.subTest(message=message):
                 self.provider.calls.clear()
                 body = self.post(message).get_data(as_text=True)
                 self.assertNotIn('event: clarification', body)
-                self.assertEqual(self.provider.calls[-1][-1]['content'], message)
+                if 'webiste' in message:
+                    self.assertIn('interactive websites', body)
+                    self.assertFalse(self.provider.calls)
+                else:
+                    self.assertIn('What question', body)
+                    self.assertFalse(self.provider.calls)
 
     def test_ambiguous_typo_returns_bounded_server_choices(self):
         body = self.post('asle').get_data(as_text=True)

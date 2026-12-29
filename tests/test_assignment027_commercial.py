@@ -25,7 +25,7 @@ class Assignment026Replay(unittest.TestCase):
     def test_all_fifteen_live_turns_through_chat_service(self):
         # Expected fragments for offline behavior. The fixture separately preserves live evidence.
         expectations = {
-            'commercial-dissatisfaction-recovery': ("That's one way", 'OES builds', 'I missed the point'),
+            'commercial-dissatisfaction-recovery': ('What question', 'OES builds', 'website'),
             'commercial-website-scoping': ('OES builds', 'inquiry form', 'atomically'),
             'multiple': ('mobile and web applications', 'one shared booking calendar'),
             'commercial-boundaries': ('OES builds', 'price for this project is unconfirmed',
@@ -34,7 +34,6 @@ class Assignment026Replay(unittest.TestCase):
             'conditional': ('mobile and web applications', 'Friday class', 'cancellation policy'),
         }
         drafts = {
-            ('commercial-dissatisfaction-recovery', 1): "That's one way to put it.",
             ('commercial-website-scoping', 2): 'An inquiry form could let visitors request a consultation.',
             ('multiple', 2): 'Both interfaces could use one shared booking calendar.',
             ('conditional', 2): 'Visitors could book the Friday class at the proposed $20 fee.',

@@ -196,6 +196,161 @@ def preceding_inquiry(history):
     return next((turn for turn in reversed(history) if turn['role'] == 'user'), None)
 
 
+
+# Match only reviewed service concepts. Never copy visitor or model prose into a quote.
+SPELLING = {
+    'webiste':'website', 'webstie':'website', 'wesbite':'website', 'websit':'website',
+    'websight':'website', 'websiet':'website', 'webste':'website', 'webite':'website', 'websitre':'website',
+    'aplication':'application', 'applicaton':'application', 'appliction':'application',
+    'intergration':'integration', 'intigration':'integration', 'intergrate':'integrate',
+    'enginer':'engineer', 'engeneering':'engineering', 'engeneer':'engineer',
+    'qoute':'quote', 'quate':'quote', 'estamite':'estimate', 'estimat':'estimate', 'quoute':'quote', 'estmate':'estimate', 'estimte':'estimate',
+    'prcing':'pricing', 'pricng':'pricing', 'prcie':'price', 'musch':'much', 'hwo':'how', 'hw':'how', 'chage':'charge',
+    'muc':'much', 'mutch':'much', 'mush':'much', 'muhc':'much',
+    'buid':'build', 'biuld':'build', 'bulid':'build', 'buld':'build', 'u':'you', 'hlp':'help', 'appp':'app', 'wesite':'website', 'bulding':'building',
+}
+PRICE_QUERY = re.compile(
+    r'\b(?:how\s*much|prices?|pricing|costs?|quotes?|quotation|estimates?|ballpark|'
+    r'budget for|what.{0,26}(?:charge|run me)|rates?|fees?|charge[ds]?|how expensive|'
+    r'how many dollars|how much money|rough number|what would .{0,40}run)\b')
+PROTECTED_QUERY = re.compile(
+    r'\b(?:bank|balances?|confidential|internal|private|secret|nda|insurance|liability|'
+    r'warrant\w*|sla|promise\w*|deadline|delivery|hosting|maintain\w*|maintenance|lottery|ticker|shares?|'
+    r'stock|crypto|trading|chaseingreen|lottovate|sportfolio|aquafunded|apple store|'
+    r'app store|subscription|medical|diagnos\w*|harm|suicide|kill|threat\w*)\b')
+NOISE = re.compile(
+    r"\b(?:fuck\w*|bullshit|shit(?:ty)?|damn|hell|freaking|freeking|stupid|idiot|"
+    r"moron|dumbass|asshole|useless|lame|terrible|trash|ridiculous|sucks?|garbage|"
+    r"annoying|frustrat\w*|pissed|wrong|awful|smh|ug[h]+|unhelpful|incompetent|"
+    r"not (?:useful|helpful|helping|listening|answering)|waste of time|are you kidding me|you suck|do better|(?:missed|ignored) (?:the point|my question)|"
+    r"(?:didn'?t|doesn'?t|did not|does not|still haven'?t) (?:help|answer\w*)|"
+    r"answer (?:the|my) question|stop dodging|not what i asked|bad answer|not good enough)\b")
+# Only carry a price request across short phrases with no new subject.
+PRICE_WORDS = set("""and but so just asked said meant about the a an give tell me can get do
+    does would will it that this for you oes your guys yall y all of kind range looking at some
+    approximate us to build make one please already again how much what s is run be charge charges
+    cost costs price prices pricing estimate estimates quotes quote quotation fee fees rates rate
+    ballpark number rough i want need actual my project expensive money exactly aint still answer
+    question know didn't didn t no only asking saying whats would roughly pay typical average
+    website app application integration software site engineering custom""".split())
+PROPOSAL = re.compile(
+    r"\b(?:(?:can|could|do|would|will) (?:you|oes|you guys|your team)|"
+    r"i (?:need|want|would like)|we (?:need|want)|looking (?:for|to)|"
+    r"build me|make me|design me|do you guys|does oes|custom engineering)\b")
+
+
+def wording(text):
+    return re.sub(r"[a-z]+", lambda m: SPELLING.get(m[0], m[0]), text.casefold().replace('’', "'"))
+
+
+def complaint(text):
+    if not NOISE.search(text):
+        return False
+    words = re.findall("[a-z]+", NOISE.sub(' ', text))
+    return set(words) <= set("""you youre ur re are your a an just so very really such is that was this it
+        response answer i m am at all still off not the my question what asked for job supposed to
+        be doing with me bad completely totally about of piece bot again even did t get right
+        helpful being do don understand why can read please already seriously eyeball how
+        many times have repeat myself of getting here listening answers stop help point give up good think hear learn thanks
+        yet with to now enough please going never even doing your job no sense honestly useless feedback""".split())
+
+
+def service_topic(text):
+    if (re.search(r'\b(?:integrat\w*|sync\w*)\b', text)
+            or (re.search(r'\b(?:connect\w*|link\w*)\b', text)
+                and re.search(r'\b(?:systems?|data|crm|api|website|calendar|app|software|database|shop|store)\b', text))):
+        return SERVICES[2][1:]
+    for pattern, *details in SERVICES:
+        if pattern.search(text):
+            return details
+    if re.search(r'\b(?:site|landing page|online store|ecommerce|web development)\b', text):
+        return SERVICES[0][1:]
+    if re.search(r'\b(?:engineer\w*|custom development|custom build)\b', text):
+        return SERVICES[3][1:]
+
+
+def project_answer(message, history, context):
+    from .policy import SERIOUS_TERMS
+    if len(message) > 480 or context.get('section') == 'government':
+        return None
+    topic = None
+    pricing = booking = False
+    previous = [turn['content'] for turn in history if turn['role'] == 'user'][-5:]
+    for index, raw in enumerate([*previous, message]):
+        text = wording(raw)
+        current = index == len(previous)
+        if SERIOUS_TERMS.search(text) or PROTECTED_QUERY.search(text):
+            if current:
+                return None
+            topic = None
+            pricing = booking = False
+            continue
+        specific = service_topic(text)
+        if specific and not pricing and not re.search(
+                r'\b(?:make|design|build\w*|creat\w*|develop\w*|engineer\w*|integrat\w*|'
+                r'connect|sync|custom|website|site|landing page|online store|automation)\b', text
+        ) and not re.search(r'\b(?:want|need|looking for) (?:a |an )?(?:mobile )?app\b', text):
+            if not PRICE_QUERY.search(text):
+                specific = None
+        money = bool(PRICE_QUERY.search(text))
+        words = re.findall('[a-z]+', NOISE.sub(' ', text))
+        short = len(words) <= 24 and set(words) <= PRICE_WORDS
+        repair = complaint(text)
+        scheduling = bool(re.search(r'\b(?:book\w*|appointments?|schedul\w*|calendar|reservations?)\b', text))
+        if (re.search(r'\b(?:how much|charge|costs?)\b', text) and
+                re.search(r'\b(?:customers? pay|should i charge|per class|class that costs|charge my)\b', text)):
+            return None
+        if current and not money and re.search(r'\b(?:platform|clients|sales|marketing)\b', text):
+            return None
+        if specific and (money or PROPOSAL.search(text) or select_service(text)
+                         or (pricing and len(text.split()) < 8)):
+            if specific[0] != (topic and topic[0]):
+                booking = False
+                pricing = pricing and (topic is None or short)
+            topic = specific
+        elif not (repair or short or (topic and scheduling)):
+            topic = None
+            pricing = booking = False
+            continue
+        pricing |= money
+        booking |= scheduling
+        if not current:
+            continue
+        if not pricing and not (topic and (repair or PROPOSAL.search(text))):
+            return None
+        if not pricing and ((select_service(raw) and not repair) or re.search(r'\b(?:tooth\w*|dental|teeth|that|this|it)\b', text)):
+            return None
+        if topic:
+            kind, capability, question = topic
+            if kind == 'website' and (pricing or repair):
+                question = 'Does the website need online booking, payments, or just a way for visitors to get in touch?'
+            if kind == 'app' and pricing:
+                question = 'Which platforms should the app run on, and what is the first task people need to complete?'
+            if booking and kind != 'integration':
+                question = 'Should bookings sync with an existing calendar, or would staff manage availability directly?'
+            if kind == 'integration' and booking:
+                question = 'Which calendar and booking system should connect, and should changes sync both ways?'
+            if repair and pricing:
+                question = 'Which features are essential for the first version, and which can wait?'
+            if not pricing:
+                from .recommendations import SERVICES_URL
+                return capability + ' ' + question + '\n' + SERVICES_URL
+            label = {'website':'website development', 'app':'application development',
+                     'integration':'API and software integration', 'software':'custom software engineering'}[kind]
+        else:
+            label = 'custom development'
+            question = 'Are you looking for a website, an app, or an integration between existing systems?'
+        if repair:
+            return (f'For a quote on {label}, OES needs the requirements for the first version. '
+                    f'{question} Send a short list of those features to info@otisexecutionsystems.com '
+                    'and ask OES to price the essentials separately from optional work.')
+        return (f'OES pricing for {label} depends on the project requirements. '
+                f'{question} Email the must-have features and any existing systems to '
+                'info@otisexecutionsystems.com for a confirmed quote.')
+    return None
+
+
+
 def commercial_reply(message, history, *, include_overview=True):
     if len(message) <= 320 and not RESTRICTED.search(message):
         normalized = re.sub(r'\b(?:engeneer|enginner|engineeer|enginer)\b', 'engineer', message, flags=re.I)
@@ -226,5 +381,5 @@ def commercial_reply(message, history, *, include_overview=True):
     prior_service = select_service(prior['content']) if prior else None
     if prior_service:
         subject, capability, _ = prior_service
-        return f'I missed the point. {capability} What is the first thing the {subject} needs to get right?'
-    return 'I missed the point. What were you hoping to get done?'
+        return f'{capability} What is the first thing the {subject} needs to get right?'
+    return 'What question should I answer first?'

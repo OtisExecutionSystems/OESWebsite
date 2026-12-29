@@ -250,7 +250,8 @@ class ChatTests(unittest.TestCase):
         self.provider.stream = lambda messages: iter([
             ChatEvent('delta', {'text': '{"fact_ids":[]}'}), ChatEvent('done', {})])
         pricing = self.post({'message': 'How much does a website cost with OES?'}).get_data(as_text=True)
-        self.assertIn('Published pricing', pricing)
+        self.assertIn('pricing for website development depends', pricing)
+        self.assertIn('confirmed quote', pricing)
         self.assertNotIn('authentication architecture', pricing)
 
         self.provider.stream = lambda messages: iter([
@@ -259,7 +260,9 @@ class ChatTests(unittest.TestCase):
             {'role': 'user', 'content': 'How much does a website cost with OES?'},
             {'role': 'assistant', 'content': 'Published pricing is not available.'},
         ]}).get_data(as_text=True)
-        self.assertIn('Fair.', followup)
+        self.assertIn('Which features are essential', followup)
+        self.assertIn('website development', followup)
+        self.assertNotIn('Fair.', followup)
         self.assertNotIn('Published pricing for that OES work', followup)
 
     def test_hypothetical_oes_design_is_qualified_reasoning(self):

@@ -143,7 +143,8 @@ class CommercialRecoveryTests(unittest.TestCase):
         provider.stream.assert_not_called()
         reply, _ = run(service, 'Can OES build my bakery a website and what will it cost?')
         assert 'confirmed quote' in reply and 'interactive websites' not in reply
-        assert provider.stream.call_count == 1
+        assert 'website development' in reply and 'requirements' in reply
+        provider.stream.assert_not_called()
 
     def test_scoping_cannot_deny_or_claim_company_capabilities(self):
         from chat.commercial import validate_scoping_reply
