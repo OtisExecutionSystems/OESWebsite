@@ -1,5 +1,6 @@
 """Request-local observations and response constraints, never visitor profiling."""
 from dataclasses import dataclass, asdict
+from datetime import datetime, timezone
 import re
 from .commercial import project_answer
 from .policy import UNCONFIRMED, SECURITY_UNCONFIRMED, CERTIFICATION_UNCONFIRMED, PRICING_UNCONFIRMED
@@ -420,6 +421,10 @@ def response_contract(state, continuity):
     if state.serious:
         return contract + 'Serious factual policy takes precedence; no playful language.'
     contract += '\n' + CASUAL_VOICE
+    if state.interaction_kind == 'conversation':
+        contract += (f'\nServer date (UTC): {datetime.now(timezone.utc).date()}. '
+                     'For greetings and celebrations, respond briefly to the occasion. '
+                     'Omit dates and years unless requested. No unsolicited product pitches.')
     if state.interaction_kind in {'personal_concern', 'business_advice', 'business_hypothetical'}:
         contract += ('\nAddress the practical question directly without commenting on tone. '
                      'Treat user premises as unverified and keep hypothetical scenarios conditional. '

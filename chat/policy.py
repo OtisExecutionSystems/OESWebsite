@@ -457,8 +457,10 @@ def render_serious_selection(candidate, message=''):
     except (ValueError, TypeError, KeyError):
         ids = []
     # No model-authored text is released, even when selection fails.
-    return '\n\n'.join([serious_limitation(message),
-                        *(SERIOUS_FACTS[key] for key in dict.fromkeys([*ids, 'contact']))])
+    limitation = serious_limitation(message)
+    facts = [SERIOUS_FACTS[key] for key in dict.fromkeys([*ids, 'contact'])
+             if key != 'contact' or 'info@otisexecutionsystems.com' not in limitation]
+    return '\n\n'.join([limitation, *facts])
 
 
 PUBLIC_SECTOR_CONTEXT = re.compile(

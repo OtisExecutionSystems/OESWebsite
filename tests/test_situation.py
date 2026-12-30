@@ -232,6 +232,16 @@ class SituationTests(unittest.TestCase):
             {'role': 'user', 'content': 'What security controls do you use?'},
             stale[1]]), prior)
 
+    def test_conversation_clock_and_single_documentation_contact(self):
+        from datetime import datetime, timezone
+        from chat.policy import render_serious_selection
+        with patch('chat.situation.datetime') as clock:
+            clock.now.return_value = datetime(2031, 9, 8, tzinfo=timezone.utc)
+            self.assertIn('2031-09-08', response_contract(*self.analyze('Hello!')))
+        for topic in ('security', 'pricing', 'privacy', 'certification'):
+            reply = render_serious_selection('{"fact_ids":["contact","contact"]}', topic)
+            self.assertEqual(reply.count('info@otisexecutionsystems.com'), 1)
+
     def test_continuity(self):
         history = [{'role':'user','content':'why are u ugly?'},
                    {'role':'assistant','content':"I call this look unforgettable."}]
