@@ -1,0 +1,59 @@
+<aside class="ny-season" aria-label="New Year celebration" data-ny-season>
+  <div class="ny-scene" aria-hidden="true">
+    <svg class="ny-skyline" viewBox="0 0 360 166" fill="none" focusable="false">
+      <defs>
+        <pattern id="ny-lights" width="7" height="6" patternUnits="userSpaceOnUse">
+          <path d="M1 1h2M5 4h1" stroke="#E8C873" opacity=".55"/>
+        </pattern>
+        <g id="ny-burst" stroke="currentColor" stroke-linecap="round">
+          {% for i in range(24) %}
+          <g transform="rotate({{ i*15 }})">
+            <path d="M0 9v{{ 12 + (i*7)%15 }}m0 5v2" stroke-width="{{ 1 if i%3 else 1.6 }}"/>
+            <circle cy="{{ 41 + (i*5)%9 }}" r=".85" fill="currentColor" stroke="none"/>
+          </g>
+          {% endfor %}
+        </g>
+      </defs>
+      <use href="#ny-burst" transform="translate(71 58) scale(1.08)" color="#E8C873"/>
+      <use href="#ny-burst" transform="translate(255 63) scale(.64)" color="#C8D0D2"/>
+      <path d="M0 142V98h14v17h10V94h18v16h12v-9h8V88h13v15h10v-5h12V79h4V66h5V54h5v12h5v13h4v27h12V88h11V74h17v11h11V69h19v23h16V79h18v30h18V93h14v24h13v-10h15v12h12v-6h12v12h19v7h33v10Z" fill="#081328" stroke="#E8C873" stroke-width=".9"/>
+      <path d="M0 142V98h14v17h10V94h18v16h12v-9h8V88h13v15h10v-5h12V79h4V66h5V54h5v12h5v13h4v27h12V88h11V74h17v11h11V69h19v23h16V79h18v30h18V93h14v24h13v-10h15v12h12v-6h12v12h19v7h33v10Z" fill="url(#ny-lights)"/>
+      <g stroke="#F3DFA2" stroke-width="1">
+        <path d="M108 54V42m69 5V19m4 26V29"/>
+        {% for x,y,w in [(145,72,18),(165,44,27),(194,71,20),(155,86,20),(185,90,17)] %}
+        <g transform="translate({{ x }} {{ y }})">
+          <rect width="{{ w }}" height="{{ 142-y }}" rx="2" fill="#0b172b"/>
+          <path d="M2 4h{{ w-4 }}M2 8h{{ w-4 }}" stroke-width="1.5"/>
+          <path d="M3 12v{{ 128-y }}m4 0V12m5 0v{{ 128-y }}" opacity=".65" stroke-dasharray="2 2"/>
+        </g>
+        {% endfor %}
+        <path d="M0 142h360m-354 4h74m5 0h96m17 0h75m-238 4h89m8 0h31m18 0h47m-150 4h63m24 0h30m-82 4h46" opacity=".6"/>
+      </g>
+    </svg>
+    <svg class="ny-bridge" viewBox="0 0 360 166" fill="none" focusable="false">
+      <use href="#ny-burst" transform="translate(93 76) scale(.68)" color="#C8D0D2"/>
+      <use href="#ny-burst" transform="translate(251 52) scale(1.13)" color="#E8C873"/>
+      <g stroke="#F3DFA2">
+        <path d="M0 119L360 97M0 122L360 100M0 142H360"/>
+        <path d="M0 112Q35 110 60 81Q111 135 177 41Q248 124 360 87" stroke-width="1.4"/>
+        <path d="M58 142V77h4v65M171 142V36h12v106M171 45h12m-12 8h12m-12 8h12M171 62l12 15-12 15 12 15M183 62l-12 15 12 15-12 15" stroke-width="1.4"/>
+        {% for x in range(70,165,8) %}
+        {% set t=(x-60)/117 %}
+        <path d="M{{ x }} {{ (81+108*t-148*t*t)|round(1) }}V{{ (119-x*0.061)|round(1) }}" opacity=".62"/>
+        {% endfor %}
+        {% for x in range(193,360,9) %}
+        {% set t=(x-177)/183 %}
+        <path d="M{{ x }} {{ (41+166*t-120*t*t)|round(1) }}V{{ (119-x*0.061)|round(1) }}" opacity=".62"/>
+        {% endfor %}
+        <path d="M30 146h119m14 0h84m21 0h76m-263 5h36m15 0h63m13 0h91m-152 5h31m54 0h21m-97 4h19" opacity=".55"/>
+      </g>
+    </svg>
+    <div class="ny-confetti"></div>
+  </div>
+  <div class="ny-copy">
+    <p class="ny-kicker">Detroit built. Future focused.</p>
+    <p class="ny-title">HAPPY NEW YEAR 2027</p>
+    <p class="ny-message">Happy New Year from Otis Execution Systems. <span>Here's to building 2027.</span></p>
+  </div>
+  {% include "partials/newyear_toggle.html" %}
+</aside>

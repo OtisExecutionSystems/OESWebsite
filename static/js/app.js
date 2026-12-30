@@ -89,10 +89,6 @@ import {
 } from "./oes-core.js";
 
 import {
-    initializeOESCore3D
-} from "./oes-core-3d.js";
-
-import {
     initializeOESCoreCompanion
 } from "./oes-core-companion.js";
 
@@ -431,7 +427,7 @@ function safelyInitialize(
 
 document.addEventListener(
     "DOMContentLoaded",
-    () => {
+    async () => {
         const chaseCard =
             document.querySelector(
                 ".chase-card"
@@ -467,10 +463,15 @@ document.addEventListener(
             initializeOESCore
         );
 
-        safelyInitialize(
-            "OES Core WebGL",
-            initializeOESCore3D
-        );
+        // Text guides use chat without a WebGL stage. Avoid loading Three.js there.
+        if (document.querySelector("[data-oes-core-stage]")) {
+            try {
+                const { initializeOESCore3D } = await import("./oes-core-3d.js");
+                safelyInitialize("OES Core WebGL", initializeOESCore3D);
+            } catch (error) {
+                console.error("OES Core WebGL failed to load", error);
+            }
+        }
 
         safelyInitialize(
             "OES Core companion",

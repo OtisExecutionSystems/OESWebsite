@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}{% if entry %}{{ entry.name }} Referral{% else %}Affiliate &amp; Referral Hub{% endif %} | Otis Execution Systems{% endblock %}
+{% block description %}Open approved referral links directly with each provider.{% endblock %}
+{% block og_title %}{% if entry %}{{ entry.name }} Referral{% else %}Affiliate &amp; Referral Hub{% endif %} | OES{% endblock %}
+{% block og_description %}Find founder-approved referral information from Otis Execution Systems.{% endblock %}
+{% block body_class %}affiliates-page{% endblock %}
+{% block page_styles %}<link rel="stylesheet" href="{{ url_for('static', filename='css/affiliates.css') }}">{% endblock %}
+{% block content %}
+<div class="affiliate-hub">
+    <header class="affiliate-hub__header">
+        {% if entry %}<a class="affiliate-hub__back" href="{{ url_for('affiliates') }}">← All affiliates &amp; referrals</a>{% endif %}
+        <h1>{% if entry %}{{ entry.name }} referral{% else %}Affiliate &amp; Referral Hub{% endif %}</h1>
+        <p>Choose a platform to open its website. OES may earn compensation from referrals. Trading can result in losses. Check eligibility, terms and fees.</p>
+        <a href="/trading-starter-guide">New to trading? Start with the guide →</a>
+    </header>
+
+    {% if not entry %}
+    <section class="affiliate-group" aria-labelledby="planning-title">
+      <h2 id="planning-title">Trading tools</h2>
+      <div class="affiliate-grid">
+        <article class="affiliate-card" id="chaseingreen"><h3>ChaseINGreen</h3>
+          <p>Plan trades and review your journal on iPhone or iPad.</p>
+          <a class="affiliate-button affiliate-button--primary" href="{{ guide_links.chaseingreen }}" rel="noreferrer" data-product-event="external_product_link_activated" data-product-target="chaseingreen">Download ChaseINGreen ↗</a>
+
+        </article>
+      </div>
+    </section>
+    {% endif %}
+    {% for category, entries in groups %}
+    <section class="affiliate-group" aria-labelledby="affiliate-category-{{ loop.index }}">
+        <h2 id="affiliate-category-{{ loop.index }}">{{ category }}</h2>
+        <div class="affiliate-grid">
+            {% for item in entries %}
+            <article class="affiliate-card" id="{{ item.slug }}" aria-labelledby="{{ item.slug }}-name">
+                <header>
+                    <h3 id="{{ item.slug }}-name">{{ item.name }}</h3>
+                    <p>{{ item.description }}</p>
+                </header>
+                {% if item.referral_url %}
+                <p class="affiliate-disclosure" id="{{ item.slug }}-disclosure">{{ item.disclosure }}</p>
+                {% if item.slug == "aquafunded" %}<p><strong>{{ match_notice }}</strong></p>{% endif %}
+                <a class="affiliate-button affiliate-button--primary" href="{{ item.referral_url }}" rel="sponsored noopener noreferrer"
+                   aria-describedby="{{ item.slug }}-disclosure" data-product-event="affiliate_link_activated" data-affiliate-target="{{ item.slug }}">Visit {{ item.name }} ↗</a>
+                <button type="button" data-affiliate-copy aria-label="Copy link for {{ item.name }}" hidden>Copy link</button>
+                <p class="affiliate-status" role="status" aria-live="polite"></p>
+                {% endif %}
+            </article>
+            {% endfor %}
+        </div>
+    </section>
+    {% endfor %}
+    <p class="affiliate-hub__note">Referral programs are offered by independent providers. OES does not guarantee eligibility, terms, discounts or compensation.</p>
+</div>
+{% endblock %}
+{% block page_scripts %}<script type="module" src="{{ url_for('static', filename='js/affiliates.js') }}"></script>{% endblock %}

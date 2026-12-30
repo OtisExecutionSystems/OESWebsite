@@ -1,13 +1,57 @@
+from datetime import datetime, timedelta, timezone
+import hashlib
 import os
+from pathlib import Path
+import re
 
-from flask import Flask, redirect, render_template, request, url_for
+from flask import Flask, abort, redirect, render_template, request, url_for
 import rush_and_risk
+from affiliate_registry import AQUAPERPS_EARLY_ACCESS, COMMUNITIES, GUIDE_LINKS, MATCH_NOTICE, PRINCIPLES
+from affiliate_registry import AFFILIATE_BY_SLUG, affiliate_groups, TRADING_NOTICE
 from chat import init_chat
 from product_intelligence import init_product_intelligence
 
 app = Flask(__name__)
 init_chat(app)
 init_product_intelligence(app)
+
+
+def _site_styles():
+    """Prepare only repository-owned assets, once per application process."""
+    root = Path(app.static_folder) / 'css'
+
+    def critical(name):
+        source = (root / name).read_text(encoding='utf-8')
+        if '</style' in source.lower():
+            raise ValueError(f'Invalid embedded stylesheet: {name}')
+        # Keep CSS tokens and cascade intact while avoiding repeated file banners.
+        source = re.sub(r'/\*.*?\*/', '', source, flags=re.S)
+        return '\n'.join(line.strip() for line in source.splitlines() if line.strip())
+
+    # Preserve the standalone entry point for old HTML. On shared pages load its
+    # modules directly so the theme and navigation cannot fail with one GET.
+    main = critical('style.css')
+    imports = re.compile(r'^@import url\("\./([a-z-]+\.css)"\);$', re.M)
+    modules = imports.findall(main)
+    if not modules or modules[0] != 'navigation.css':
+        raise ValueError('Expected navigation first in the shared cascade')
+    return dict(navigation=critical(modules[0]), modules=modules[1:],
+                foundation=imports.sub('', main).strip(), guide=critical('product-guide.css'),
+                versions={'css/' + p.name: hashlib.sha256(p.read_bytes()).hexdigest()[:16]
+                          for p in root.glob('*.css')})
+
+
+_SITE_STYLES = _site_styles()
+app.jinja_env.globals['site_styles'] = _SITE_STYLES
+
+
+@app.url_defaults
+def stylesheet_version(endpoint, values):
+    # Container layers can have zero mtimes. Avoid relying on date/size validators.
+    if endpoint == 'static':
+        digest = _SITE_STYLES['versions'].get(values.get('filename'))
+        if digest:
+            values.setdefault('v', digest)
 
 # Public website freshness and product endpoints live here so templates do not
 # duplicate release-sensitive values.
@@ -20,12 +64,27 @@ app.config.update(
 OFFICIAL_INCEPTION_BADGE = "images/nvidia-inception-member.png"
 SOCIAL_ORIGIN = "https://otisexecutionsystems.com"
 # Owner-verified website affiliate channel. Other channel assignments stay separate.
-AQUAFUNDED_WEBSITE = "https://www.aquafunded.com/?afmc=121w"
+AQUAFUNDED_WEBSITE = AFFILIATE_BY_SLUG["aquafunded"].referral_url
+
+
+# Both boundaries are in Detroit winter time (EST). No host timezone or tzdata dependency.
+_DETROIT_EST = timezone(timedelta(hours=-5))
+_NEWYEAR_START = datetime(2026, 12, 30, tzinfo=_DETROIT_EST)
+_NEWYEAR_END = datetime(2027, 1, 15, tzinfo=_DETROIT_EST)
+
+
+def newyear_deadline(now):
+    enabled = os.environ.get('OES_NEWYEAR_THEME', '').strip().lower() in {'1', 'true', 'yes', 'on'}
+    if enabled and _NEWYEAR_START <= now < _NEWYEAR_END:
+        return int(_NEWYEAR_END.timestamp() * 1000)
+    return None
 
 
 @app.context_processor
 def inject_public_site_status():
     return {
+        "communities": COMMUNITIES, "guide_links": GUIDE_LINKS, "perps_early_access": AQUAPERPS_EARLY_ACCESS, "match_notice": MATCH_NOTICE,
+        "newyear_until": newyear_deadline(datetime.now(timezone.utc)),
         "site_status_updated": app.config["SITE_STATUS_UPDATED"],
         "openai_ads_pixel_id": app.config["OPENAI_ADS_PIXEL_ID"],
         "inception_badge": (OFFICIAL_INCEPTION_BADGE if os.path.isfile(
@@ -45,9 +104,13 @@ def healthz():
 def home():
     product = request.args.get('product', '')
     share = {
-        'chaseingreen': ('chaseingreen', 'ChaseInGreen bull and bear emblem',
-                         'ChaseInGreen | Otis Execution Systems',
-                         'Explore OES’s trading research and risk planning companion.'),
+        'chaseingreen': (
+            'chaseingreen-gold',
+            'ChaseINGreen gold bull and bear. Trade smarter. Protect profits. Go Gold. Available on the App Store.',
+            'ChaseINGreen | Go Gold',
+            'Explore trade opportunities, pre-trade context, easy-to-read signals and risk management. '
+            'Download ChaseINGreen on the App Store.',
+        ),
         'lottovate': ('lottovate', 'Lottovate app artwork',
                       'Lottovate | Otis Execution Systems',
                       'Explore OES’s lottery assistant, available in public TestFlight beta.'),
@@ -80,6 +143,31 @@ def home():
 def products():
     return render_template("products.html", rush=rush_and_risk,
                            sportfolio_web_url=app.config["SPORTFOLIO_WEB_URL"])
+
+
+@app.get("/community/<name>")
+def community(name):
+    if name not in COMMUNITIES:
+        abort(404)
+    return redirect(COMMUNITIES[name])
+
+
+@app.get("/trading-starter-guide")
+def trading_guide():
+    return render_template("trading_guide.html", principles=PRINCIPLES,
+                           affiliates=AFFILIATE_BY_SLUG,
+                           social_image=("chaseingreen", "ChaseINGreen bull and bear emblem"))
+
+
+@app.get("/affiliates")
+@app.get("/affiliates/<slug>")
+def affiliates(slug=None):
+    entry = AFFILIATE_BY_SLUG.get(slug) if slug else None
+    if slug and entry is None:
+        abort(404)
+    groups = affiliate_groups((entry,)) if entry else affiliate_groups()
+    return render_template("affiliates.html", groups=groups, entry=entry,
+                           trading_notice=TRADING_NOTICE)
 
 
 @app.get("/technology")
@@ -139,7 +227,9 @@ def chaseingreen_onboarding():
 
 @app.get('/chaseingreen/onboarding/aquafunded')
 def aquafunded_onboarding():
-    return render_template('aquafunded_onboarding.html', affiliate_url=AQUAFUNDED_WEBSITE,
+    return render_template('aquafunded_onboarding.html', affiliate_url=(
+        GUIDE_LINKS['aquafunded'] if request.args.get('source') == 'guide' else AQUAFUNDED_WEBSITE),
+                           starter=request.args.get('source') == 'guide',
                            social_image=('chaseingreen', 'ChaseInGreen bull and bear emblem'))
 
 

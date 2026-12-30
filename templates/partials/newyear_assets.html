@@ -1,0 +1,13 @@
+<script>
+  (() => {
+    const root = document.documentElement;
+    const deadline = {{ newyear_until | tojson }};
+    if (Date.now() >= deadline) return;
+    root.dataset.newyearUntil = deadline;
+    let enabled = true;
+    try { enabled = localStorage.getItem('oes-newyear') !== 'off'; } catch {}
+    root.classList.toggle('theme-newyear', enabled);
+  })();
+</script>
+<link rel="stylesheet" href="{{ url_for('static', filename='css/newyear-theme.css') }}">
+<script defer src="{{ url_for('static', filename='js/newyear-theme.js') }}"></script>

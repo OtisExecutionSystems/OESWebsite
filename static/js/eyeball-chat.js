@@ -87,6 +87,13 @@ export function initializeEyeballChat() {
         onInteraction: mode => { interactionMode = mode; }
     });
 
+    document.querySelectorAll('[data-guide-chat]').forEach(link => {
+        link.addEventListener('click', event => {
+            event.preventDefault();
+            requestChat();
+        });
+    });
+
     function requestChat() {
         // Independent of oes:coreactivated, which also fires after dragging.
         core.dispatchEvent(new CustomEvent('oes:chatrequest', { bubbles: true }));
@@ -319,6 +326,27 @@ export function initializeEyeballChat() {
                         body ||= appendMessage(localeDefinition(locale).strings.eyeball, '');
                         answer += data.text;
                         body.textContent = answer;
+                        if (Array.isArray(data.resources)) {
+                            for (const { href, label, affiliateTarget } of data.resources) {
+                                const url = new URL(href);
+                                if (url.protocol !== 'https:' || url.username || url.password) continue;
+                                const link = document.createElement('a');
+                                link.className = 'eyeball-chat__resource';
+                                link.href = url.origin === 'https://otisexecutionsystems.com'
+                                    ? url.pathname + url.search + url.hash : url.href;
+                                link.textContent = label;
+                                link.rel = 'noopener noreferrer';
+                                if (affiliateTarget) {
+                                    link.rel = 'sponsored noopener noreferrer';
+                                    link.dataset.productEvent = 'affiliate_link_activated';
+                                    link.dataset.affiliateTarget = affiliateTarget;
+                                } else if (url.hostname === 'apps.apple.com' && label === 'Download ChaseINGreen') {
+                                    link.dataset.productEvent = 'external_product_link_activated';
+                                    link.dataset.productTarget = 'chaseingreen';
+                                }
+                                body.append(link);
+                            }
+                        }
                         transcript.scrollTop = transcript.scrollHeight;
                     } else if (kind === 'clarification') {
                         showActivity('answering');

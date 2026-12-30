@@ -85,3 +85,31 @@ def test_eyeball_nvidia_answers_are_selected_from_public_facts():
     assert 'joined NVIDIA Inception' in answer
     assert 'built and operated by OES' in answer
     assert 'Nemotron' in answer and 'under evaluation' in answer
+
+
+def test_chaseingreen_gold_social_preview():
+    from struct import unpack
+    from urllib.parse import urlsplit
+
+    client = app.test_client()
+    path = '/?product=chaseingreen'
+    origin = 'https://otisexecutionsystems.com'
+    image = origin + '/static/images/social/chaseingreen-gold-1200x630.png'
+    for agent in ('Twitterbot/1.0', 'LinkedInBot/1.0'):
+        headers = {'User-Agent': agent}
+        response = client.get(path, headers=headers)
+        assert response.status_code == 200
+        head, body = response.get_data(as_text=True).split('</head>', 1)
+        assert f'property="og:url" content="{origin}{path}"' in head
+        assert 'name="twitter:card" content="summary_large_image"' in head
+        for key, prefix in [('property', 'og'), ('name', 'twitter')]:
+            assert head.count(f'{key}="{prefix}:image"') == 1
+            assert f'{key}="{prefix}:image" content="{image}"' in head
+            assert f'{key}="{prefix}:title" content="ChaseINGreen | Go Gold"' in head
+            assert f'{key}="{prefix}:description" content="Explore trade opportunities' in head
+            assert f'{key}="{prefix}:image:alt" content="ChaseINGreen gold bull and bear.' in head
+        assert 'https://apps.apple.com/us/app/chaseingreen/id6770096789' in body
+        asset = client.get(urlsplit(image).path, headers=headers)
+        assert asset.status_code == 200 and asset.mimetype == 'image/png'
+        assert unpack('>II', asset.data[16:24]) == (1200, 630)
+        asset.close()

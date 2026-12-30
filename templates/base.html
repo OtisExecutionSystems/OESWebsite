@@ -93,10 +93,11 @@ IMPORTANT RULES:
         type="image/svg+xml"
     >
 
-    <link
-        rel="stylesheet"
-        href="{{ url_for('static', filename='css/style.css') }}"
-    >
+    <style data-oes-navigation>{{ site_styles.navigation | safe }}</style>
+    {% for module in site_styles.modules %}
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/' ~ module) }}">
+    {% endfor %}
+    <style data-oes-foundation>{{ site_styles.foundation | safe }}</style>
 
     <link
         rel="stylesheet"
@@ -110,6 +111,7 @@ IMPORTANT RULES:
 
     {% block page_styles %}{% endblock %}
     {% if openai_ads_pixel_id %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ads-consent.css') }}">{% endif %}
+    {% if newyear_until %}{% include "partials/newyear_assets.html" %}{% endif %}
 </head>
 
 <body class="{% block body_class %}{% endblock %}">
@@ -144,7 +146,6 @@ IMPORTANT RULES:
     <a
         class="site-brand"
         href="{{ url_for('home') }}"
-        aria-label="Otis Execution Systems home"
     >
         <span
             class="site-brand__mark"
@@ -192,6 +193,8 @@ IMPORTANT RULES:
         <a class="primary-navigation__link" href="{{ url_for('products') }}">Products</a>
         <a class="primary-navigation__link" href="{{ url_for('technology') }}">Technology</a>
         <a class="primary-navigation__link" href="{{ url_for('business_solutions') }}">Business Solutions</a>
+        <a class="primary-navigation__link" href="{{ url_for('trading_guide') }}"{% if request.endpoint == 'trading_guide' %} aria-current="page"{% endif %}>Trading Starter Guide</a>
+        <a class="primary-navigation__link" href="{{ url_for('affiliates') }}"{% if request.endpoint == 'affiliates' %} aria-current="page"{% endif %}>Referrals &amp; Rewards</a>
         <a class="primary-navigation__link" href="{{ url_for('home') }}#about">About OES</a>
         <a class="primary-navigation__link primary-navigation__link--contact" href="{{ url_for('home') }}#contact">Contact</a>
         <a class="primary-navigation__link" href="{{ url_for('home') }}#eyeball">Eyeball</a>
@@ -202,6 +205,7 @@ IMPORTANT RULES:
     id="main-content"
     tabindex="-1"
 >
+    {% if newyear_until %}{% include "partials/newyear_banner.html" %}{% endif %}
     {% block content %}{% endblock %}
 </main>
 
@@ -232,6 +236,9 @@ IMPORTANT RULES:
             <a href="{{ url_for('home') }}#products">
                 Products
             </a>
+            <a href="{{ url_for('trading_guide') }}">Trading Starter Guide</a>
+            <a href="{{ url_for('aquafunded_onboarding') }}">AquaFunded setup</a>
+            <a href="{{ url_for('affiliates') }}">Affiliates &amp; referrals</a>
             <a href="{{ url_for('rush_or_risk') }}">Rush or Risk</a>
             <a href="{{ url_for('rush_or_risk_support') }}">Game Support</a>
             <a href="{{ url_for('rush_or_risk_privacy') }}">Game Privacy</a>

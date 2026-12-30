@@ -1,0 +1,89 @@
+/* Local to the seasonal strip. The mastheads and trading actions keep their own layout. */
+.ny-season, .ny-season [hidden], .ny-season .ny-copy, .ny-season .ny-scene { display:none }
+html[data-newyear-until] .ny-season {
+  --ny-gold:#E8C873;
+  --ny-light:#F3DFA2;
+  --ny-silver:#C8D0D2;
+  display:flex; align-items:center; justify-content:center;
+  position:relative; isolation:isolate; z-index:1;
+  background:#060d18; color:var(--ny-silver); text-align:center;
+  font:400 16px/1.35 "Segoe UI",Arial,sans-serif;
+}
+.site-header ~ #main-content > .ny-season { top:calc(var(--oes-header-height,82px) + env(safe-area-inset-top)) }
+html.theme-newyear .ny-season {
+  padding:22px 12px 48px; overflow:hidden;
+  background:radial-gradient(ellipse 48% 140% at 50% 125%, #1E3A8A66,transparent),
+             linear-gradient(100deg,#071428,#050b15 45%,#050b15 55%,#071428);
+  border-block:1px solid #e8c87366;
+}
+.theme-newyear .ny-season .ny-scene {
+  display:block; pointer-events:none; position:absolute; inset:0; z-index:-1;
+  background:radial-gradient(ellipse 17% 68% at 12% 76%,#1e3a8a55,transparent),
+             radial-gradient(ellipse 17% 68% at 88% 76%,#1e3a8a55,transparent);
+}
+.ny-season .ny-scene svg { position:absolute; bottom:0; width:26%; height:auto; max-width:440px }
+.ny-season .ny-skyline { left:0; mask-image:linear-gradient(to right,#000 75%,transparent) }
+.ny-season .ny-bridge { right:0; mask-image:linear-gradient(to left,#000 75%,transparent) }
+.theme-newyear .ny-season .ny-copy { display:block; position:relative }
+.ny-season .ny-copy p { margin:0; padding:0; max-width:none }
+.ny-season .ny-copy .ny-kicker {
+  display:flex; align-items:center; justify-content:center; gap:14px;
+  font:600 11px/1.5 "Segoe UI",Arial,sans-serif; text-transform:uppercase;
+  color:var(--ny-silver); letter-spacing:.22em;
+}
+.ny-season .ny-kicker::before,.ny-season .ny-kicker::after {
+  content:""; height:1px; width:44px; background:linear-gradient(90deg,transparent,var(--ny-gold));
+}
+.ny-season .ny-kicker::after { transform:scaleX(-1) }
+.ny-season .ny-copy .ny-title {
+  color:var(--ny-gold); font:800 clamp(28px,3.8vw,68px)/1.1 Bahnschrift,"Segoe UI",sans-serif;
+  letter-spacing:.025em; margin:6px 0; text-wrap:balance;
+}
+@supports (background-clip:text) {
+  .ny-season .ny-copy .ny-title {
+    background:linear-gradient(174deg,#fff8db 6%,#e8c873 44%,#f3dfa2 65%,#dfb653);
+    background-clip:text; color:transparent;
+  }
+}
+.ny-season .ny-copy .ny-message { font:400 clamp(14px,1.15vw,18px)/1.45 "Segoe UI",Arial,sans-serif; color:#f3f6fc }
+.ny-season .ny-message span { white-space:nowrap }
+.ny-season .ny-toggle:not([hidden]) {
+  display:inline-flex; justify-content:center; align-items:center; min-height:44px;
+  padding:0 12px; gap:8px; color:var(--ny-silver); background:transparent;
+  border:0; cursor:pointer; font:600 12px/1.2 "Segoe UI",Arial,sans-serif;
+}
+.theme-newyear .ny-season .ny-toggle { position:absolute; bottom:1px; left:50%; transform:translateX(-50%) }
+.ny-season .ny-toggle:focus-visible { outline:2px solid #fff; outline-offset:-4px }
+.ny-season .ny-toggle:hover { color:#fff; text-decoration:underline }
+.ny-season .ny-toggle span { width:30px; height:16px; padding:2px; box-sizing:border-box; background:#9aa8b5; border-radius:12px }
+.ny-season .ny-toggle span::after { content:""; display:block; width:12px; height:12px; border-radius:50%; background:#050b15 }
+.ny-season .ny-toggle[aria-pressed=true] span { background:var(--ny-gold) }
+.ny-season .ny-toggle[aria-pressed=true] span::after { margin-left:auto }
+.ny-season .ny-confetti i {
+  position:absolute; top:-12px; width:4px; height:9px; left:var(--x);
+  background:var(--ny-gold); animation:ny-fall 3.6s ease-out var(--delay) both;
+}
+.ny-season .ny-confetti i:nth-child(even) { background:var(--ny-silver); height:6px }
+.ny-season .ny-confetti i:nth-child(3n) { border-radius:50%; height:4px }
+.ny-season .ny-confetti.paused i { animation-play-state:paused }
+@keyframes ny-fall {
+  from { transform:translateY(0) rotate(25deg); opacity:0 }
+  15% { opacity:.8 }
+  to { transform:translate(var(--ny-drift,18px),235px) rotate(320deg); opacity:0 }
+}
+@media (max-width:1000px) {
+  .ny-season .ny-scene svg { width:23% }
+  .ny-season .ny-message span { display:block }
+}
+@media (max-width:700px) {
+  .ny-season .ny-confetti i { width:3px; height:6px; --ny-drift:4px }
+  html.theme-newyear .ny-season { padding:16px 10px 55px }
+  .ny-season .ny-copy .ny-title { font-size:clamp(24px,6.7vw,36px); letter-spacing:0 }
+  .ny-season .ny-copy .ny-kicker { font-size:10px; gap:8px; letter-spacing:.12em }
+  .ny-season .ny-kicker::before,.ny-season .ny-kicker::after { width:22px }
+  .ny-season .ny-scene svg { width:30%; max-width:150px }
+  .theme-newyear .ny-season .ny-toggle { bottom:4px }
+}
+@media (prefers-reduced-motion:reduce) { .ny-season .ny-confetti i { animation:none; display:none } }
+@media (forced-colors:active) { .ny-season .ny-copy .ny-title { color:CanvasText } }
+@media print { html[data-newyear-until] .ny-season { display:none } }
