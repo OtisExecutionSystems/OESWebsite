@@ -1,3 +1,4 @@
+from datetime import datetime, timedelta, timezone
 import hashlib
 import os
 from pathlib import Path
@@ -66,10 +67,24 @@ SOCIAL_ORIGIN = "https://otisexecutionsystems.com"
 AQUAFUNDED_WEBSITE = AFFILIATE_BY_SLUG["aquafunded"].referral_url
 
 
+# Both boundaries are in Detroit winter time (EST). No host timezone or tzdata dependency.
+_DETROIT_EST = timezone(timedelta(hours=-5))
+_NEWYEAR_START = datetime(2026, 12, 30, tzinfo=_DETROIT_EST)
+_NEWYEAR_END = datetime(2027, 1, 15, tzinfo=_DETROIT_EST)
+
+
+def newyear_deadline(now):
+    enabled = os.environ.get('OES_NEWYEAR_THEME', '').strip().lower() in {'1', 'true', 'yes', 'on'}
+    if enabled and _NEWYEAR_START <= now < _NEWYEAR_END:
+        return int(_NEWYEAR_END.timestamp() * 1000)
+    return None
+
+
 @app.context_processor
 def inject_public_site_status():
     return {
         "communities": COMMUNITIES, "guide_links": GUIDE_LINKS, "perps_early_access": AQUAPERPS_EARLY_ACCESS, "match_notice": MATCH_NOTICE,
+        "newyear_until": newyear_deadline(datetime.now(timezone.utc)),
         "site_status_updated": app.config["SITE_STATUS_UPDATED"],
         "openai_ads_pixel_id": app.config["OPENAI_ADS_PIXEL_ID"],
         "inception_badge": (OFFICIAL_INCEPTION_BADGE if os.path.isfile(

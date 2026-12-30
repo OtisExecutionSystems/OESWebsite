@@ -25,6 +25,7 @@
   <link rel="preload" as="image" href="{{ url_for('static', filename='images/oes-compute-corridor.webp') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/inception-cinematic.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/trading-guide.css') }}">
+  {% if newyear_until %}{% include "partials/newyear_assets.html" %}{% endif %}
 </head>
 <body id="top" data-rush-testflight="{{ rush.TESTFLIGHT }}" data-rush-status="{{ rush.STATUS }}" data-sportfolio-url="{{ sportfolio_web_url }}">
   {% if openai_ads_pixel_id %}
@@ -44,6 +45,7 @@
   </header>
   <main id="main-content" tabindex="-1">
     {% include "partials/trading_shortcuts.html" %}
+    {% if newyear_until %}{% include "partials/newyear_banner.html" %}{% endif %}
     {% include "partials/inception_cinematic.html" %}
     {% include "partials/trading_banner.html" %}
     <section class="hero hero--pulse" id="pulse" aria-labelledby="hero-title">

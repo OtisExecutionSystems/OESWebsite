@@ -111,6 +111,7 @@ IMPORTANT RULES:
 
     {% block page_styles %}{% endblock %}
     {% if openai_ads_pixel_id %}<link rel="stylesheet" href="{{ url_for('static', filename='css/ads-consent.css') }}">{% endif %}
+    {% if newyear_until %}{% include "partials/newyear_assets.html" %}{% endif %}
 </head>
 
 <body class="{% block body_class %}{% endblock %}">
@@ -204,6 +205,7 @@ IMPORTANT RULES:
     id="main-content"
     tabindex="-1"
 >
+    {% if newyear_until %}{% include "partials/newyear_banner.html" %}{% endif %}
     {% block content %}{% endblock %}
 </main>
 
