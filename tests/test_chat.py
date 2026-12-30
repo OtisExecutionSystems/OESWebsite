@@ -410,7 +410,7 @@ class ChatTests(unittest.TestCase):
         for payload in [
             {'message':'why are u ugly? Explain security'},
             {'message':'why are u ugly? Explain privacy'},
-            {'message':'why are u ugly?', 'context':{'section':'government'}},
+            {'message':'why are u ugly? Are you registered?', 'context':{'section':'government'}},
         ]:
             with self.subTest(payload=payload):
                 body = self.post(payload).get_data(as_text=True)

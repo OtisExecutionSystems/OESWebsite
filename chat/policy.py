@@ -461,8 +461,18 @@ def render_serious_selection(candidate, message=''):
                         *(SERIOUS_FACTS[key] for key in dict.fromkeys([*ids, 'contact']))])
 
 
+PUBLIC_SECTOR_CONTEXT = re.compile(
+    r"\b(?:public[- ]sector|federal|sam\.gov|registrations?|registered|bids?|bidding|"
+    r"tenders?|vendors?|rfps?|clearances?|eligib\w*|classified|"
+    r"private|internal|undisclosed|passwords?|secrets?|tokens?|personal data|"
+    r"this (?:page|section|registration))\b", re.I)
+
+
 def is_serious(message, history, context):
-    """Compatibility helper; callers choose whether history is classification input."""
-    return context.get("section") == "government" or bool(SERIOUS_TERMS.search(
+    """Section alone suppresses unsolicited outreach, never a visitor's conversation."""
+    if context.get("section") == "government":
+        if not message.strip() or PUBLIC_SECTOR_CONTEXT.search(message):
+            return True
+    return bool(SERIOUS_TERMS.search(
         "\n".join([message, *(item["content"] for item in history)])
     ))

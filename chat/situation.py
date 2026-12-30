@@ -2,6 +2,7 @@
 from dataclasses import dataclass, asdict
 import re
 from .commercial import project_answer
+from .policy import UNCONFIRMED, SECURITY_UNCONFIRMED, CERTIFICATION_UNCONFIRMED, PRICING_UNCONFIRMED
 from .policy import RUSH_NAME, is_serious, HARMLESS_TEASING, CASUAL_VOICE, TEASING_STYLE, affiliate_request
 from .localization import DETERMINISTIC_RESPONSES
 
@@ -266,8 +267,11 @@ def conversational_history(history):
                                       or OES_FACTS.search(item['content']))
             if not suppress_assistant:
                 result.append(item)
-        elif any(limitation in item['content'] for limitation in lookup_limitations):
-            if result and result[-1]['role'] == 'user':
+        elif (item['content'].startswith((UNCONFIRMED, SECURITY_UNCONFIRMED,
+                                          CERTIFICATION_UNCONFIRMED, PRICING_UNCONFIRMED))
+              or any(limitation in item['content'] for limitation in lookup_limitations)):
+            # Older page-driven replies may be attached to a perfectly ordinary turn.
+            if not suppress_assistant and result and result[-1]['role'] == 'user':
                 result.pop()
             suppress_assistant = False
         elif suppress_assistant:
@@ -283,7 +287,7 @@ class SituationAnalyzer:
         user_messages = [x['content'] for x in history if x['role'] == 'user']
         previous_user = user_messages[-1] if user_messages else ''
         refers_to_previous = bool(previous_user and EXPLICIT_TOPIC_FOLLOWUP.search(message))
-        previous_serious = bool(is_serious(previous_user, [], {})
+        previous_serious = bool(is_serious(previous_user, [], context)
                                 or BUSINESS_SENSITIVE.search(previous_user)) and not (
                                     business_conversation_kind(previous_user, {}))
         inherited_serious = refers_to_previous and previous_serious
