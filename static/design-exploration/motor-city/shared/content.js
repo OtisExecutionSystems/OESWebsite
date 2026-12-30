@@ -15,7 +15,7 @@ export const oesContent = Object.freeze({
       features: ["Technical-analysis-driven dashboards and market state", "Position sizing, stop-loss and take-profit workflows", "Profit-protection and give-back planning tools", "Trade journaling, grouped P&L and account management", "Broker integrations, alerts and ongoing behavior analysis"],
       actions: [
         { label: "Download on the App Store", href: "https://apps.apple.com/us/app/chaseingreen/id6770096789" },
-        { label: "Join ChaseInGreen Discord", href: "https://discord.gg/YjKFkdnj3" },
+        { label: "Join ChaseInGreen Discord", href: "/community/trading" },
         { label: "ChaseInGreen Privacy Policy", href: "/privacy" }
       ],
       note: "Interested in testing advanced ChaseInGreen features? Selected testers can get early access to upcoming capabilities before release. Email info@otisexecutionsystems.com to learn more."
@@ -26,7 +26,7 @@ export const oesContent = Object.freeze({
       features: ["Michigan Daily 3 and Daily 4 prediction lanes", "Result ingestion and historical-result handling", "Personal number tracking and Easy Picks", "Wager and winnings organization", "Expansion work for additional games, including Daily 5"],
       actions: [
         { label: "Test on TestFlight", href: "https://testflight.apple.com/join/CD35ByXj" },
-        { label: "Join Lottovate Discord", href: "https://discord.gg/pf6sAYD33" }
+        { label: "Join Lottovate Discord", href: "/community/lottovate" }
       ]
     },
     {

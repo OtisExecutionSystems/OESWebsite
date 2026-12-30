@@ -250,7 +250,8 @@ class ChatTests(unittest.TestCase):
         self.provider.stream = lambda messages: iter([
             ChatEvent('delta', {'text': '{"fact_ids":[]}'}), ChatEvent('done', {})])
         pricing = self.post({'message': 'How much does a website cost with OES?'}).get_data(as_text=True)
-        self.assertIn('Published pricing', pricing)
+        self.assertIn('pricing for website development depends', pricing)
+        self.assertIn('confirmed quote', pricing)
         self.assertNotIn('authentication architecture', pricing)
 
         self.provider.stream = lambda messages: iter([
@@ -259,7 +260,9 @@ class ChatTests(unittest.TestCase):
             {'role': 'user', 'content': 'How much does a website cost with OES?'},
             {'role': 'assistant', 'content': 'Published pricing is not available.'},
         ]}).get_data(as_text=True)
-        self.assertIn('Fair.', followup)
+        self.assertIn('Which features are essential', followup)
+        self.assertIn('website development', followup)
+        self.assertNotIn('Fair.', followup)
         self.assertNotIn('Published pricing for that OES work', followup)
 
     def test_hypothetical_oes_design_is_qualified_reasoning(self):
@@ -301,8 +304,8 @@ class ChatTests(unittest.TestCase):
     def test_public_context_includes_official_product_communities(self):
         self.post({'message':'Where are the product communities?'}).get_data()
         instruction = self.provider.calls[0][0]['content']
-        self.assertIn('FlareUp Profits: https://discord.gg/YjKFkdnj3', instruction)
-        self.assertIn('Lottovate_MI Server: https://discord.gg/pf6sAYD33', instruction)
+        self.assertIn('FlareUP Profit Trading: https://discord.gg/BNMyhZjJq', instruction)
+        self.assertIn('Lottovate_MI Server: https://discord.gg/eRJBsPsRN', instruction)
 
     def test_product_cards_include_safe_accessible_discord_links(self):
         from app import app
@@ -312,8 +315,8 @@ class ChatTests(unittest.TestCase):
         lottovate_card = html.split('data-product="lottovate"', 1)[1].split(
             'data-product="sportfolio"', 1)[0]
         for card, url, community in [
-            (chase_card, 'https://discord.gg/YjKFkdnj3', 'FlareUp Profits'),
-            (lottovate_card, 'https://discord.gg/pf6sAYD33', 'Lottovate_MI Server'),
+            (chase_card, 'https://discord.gg/BNMyhZjJq', 'FlareUP Profit Trading'),
+            (lottovate_card, 'https://discord.gg/eRJBsPsRN', 'Lottovate_MI Server'),
         ]:
             with self.subTest(community=community):
                 self.assertIn(f'href="{url}"', card)

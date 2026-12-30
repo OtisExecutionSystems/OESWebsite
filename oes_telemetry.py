@@ -5,11 +5,16 @@ import re
 import secrets
 import time
 
+from affiliate_registry import AFFILIATE_LINK_TARGETS, GUIDE_ACTIONS
+
 SCHEMA_VERSION = 1
 MAX_BATCH_EVENTS = 24
 MAX_BATCH_BYTES = 12288
 MAX_BUFFER_EVENTS = 512
 MAX_ACK_EVENTS = 24
+# Transport capability version; the persisted event envelope stays v1.
+TELEMETRY_TRANSPORT_VERSION = 3
+V3_EVENT_TYPES = frozenset({'affiliate_link_activated', 'guide_engagement'})
 
 EVENT_TYPES = frozenset({
     'core_started', 'core_stopped', 'core_restarted', 'configuration_checked',
@@ -21,11 +26,12 @@ EVENT_TYPES = frozenset({
     'inference_ready', 'inference_completed', 'inference_failed', 'validation_rejected',
     'correction_attempted', 'response_completed', 'safe_error',
     'request_cancelled', 'telemetry_gap',
-    'website_session_started', 'product_card_activated',
+    'website_session_started', 'website_visit_started', 'website_page_viewed',
+    'product_card_activated',
     'eyeball_opened', 'eyeball_closed', 'eyeball_message_submitted',
     'eyeball_language_changed', 'external_product_link_activated',
     'testflight_link_activated', 'web_app_link_activated',
-    'contact_action_activated',
+    'contact_action_activated', 'affiliate_link_activated', 'guide_engagement',
     'eyeball_clarification_requested', 'eyeball_clarification_selected',
     'eyeball_clarification_rephrase',
 })
@@ -53,23 +59,29 @@ REASONS = frozenset({
     'visitor_narration',
 })
 
+UNKNOWN_CLASSIFICATION = 'unknown_classification'
+TELEMETRY_V2_INTERACTIONS = frozenset({
+    'business_discovery', 'business_advice', 'business_hypothetical', 'personal_concern',
+    UNKNOWN_CLASSIFICATION,
+})
+
 DIMENSIONS = {
     'interaction_kind': frozenset({
         'serious', 'identity_question', 'teasing', 'conversation',
         'hypothetical_oes_design', 'oes_question', 'location_required',
         'current_public_information', 'unknown_visitor_reason', 'character_banter',
         'character_followup', 'unclear',
-    }),
+    }) | TELEMETRY_V2_INTERACTIONS,
     'response_action': frozenset({
         'grounded_answer', 'explain_identity', 'playful_reply', 'answer',
         'reason_hypothetically', 'request_location', 'answer_with_public_evidence',
-        'clarify', 'character_reply',
+        'clarify', 'character_reply', UNKNOWN_CLASSIFICATION,
     }),
     'grounding_mode': frozenset({
         'approved_fact_selection', 'truthful_identity', 'character_no_new_facts',
         'truthful_no_new_oes_facts', 'hypothetical_no_current_state_claims',
         'approved_public_context', 'authorized_location_required', 'public_evidence',
-        'no_assumptions',
+        'no_assumptions', UNKNOWN_CLASSIFICATION,
     }),
     'capability': frozenset({'public_world_lookup'}),
     'component': frozenset({'core', 'worker', 'relay', 'ollama', 'model', 'tavily'}),
@@ -84,7 +96,10 @@ DIMENSIONS = {
     'product_target': frozenset({
         'chaseingreen', 'lottovate', 'sportfolio', 'drinkswithfriendz',
     }),
-    'destination': frozenset({'testflight', 'web_app', 'external_site', 'contact'}),
+    'page': frozenset({'home', 'privacy', 'drinks_with_friendz_privacy', 'other'}),
+    'guide_action': GUIDE_ACTIONS,
+    'affiliate_target': AFFILIATE_LINK_TARGETS,
+    'destination': frozenset({'testflight', 'web_app', 'external_site', 'contact', 'affiliate'}),
     'clarification_reason': frozenset({
         'ambiguous_typo', 'high_impact_ambiguity', 'low_confidence'}),
 }
@@ -118,6 +133,10 @@ EVENT_DIMENSIONS = {
     'web_app_link_activated': frozenset(
         {'product', 'surface', 'product_target', 'destination'}),
     'contact_action_activated': frozenset({'product', 'surface', 'destination'}),
+    'website_visit_started': frozenset({'product', 'surface', 'platform', 'language'}),
+    'website_page_viewed': frozenset({'product', 'surface', 'page'}),
+    'guide_engagement': frozenset({'product', 'surface', 'guide_action'}),
+    'affiliate_link_activated': frozenset({'product', 'surface', 'affiliate_target', 'destination'}),
     'eyeball_clarification_requested': frozenset(
         {'product', 'surface', 'clarification_reason'}),
     'eyeball_clarification_selected': frozenset(
@@ -177,6 +196,15 @@ def validate_event(event):
     for key, value in dimensions.items():
         if value not in DIMENSIONS[key]:
             raise ValueError('Invalid telemetry dimension value')
+    if event['event_type'] == 'guide_engagement' and (
+            set(dimensions) != EVENT_DIMENSIONS['guide_engagement']
+            or dimensions['product'] != 'oeswebsite' or dimensions['surface'] != 'web'):
+        raise ValueError('Invalid guide telemetry')
+    if event['event_type'] == 'affiliate_link_activated' and (
+            set(dimensions) != EVENT_DIMENSIONS['affiliate_link_activated']
+            or dimensions['product'] != 'oeswebsite' or dimensions['surface'] != 'web'
+            or dimensions['destination'] != 'affiliate'):
+        raise ValueError('Invalid affiliate telemetry')
     if (event['event_type'] == 'telemetry_gap'
             and (event.get('reason') != 'buffer_overflow' or 'value' not in event)):
         raise ValueError('Invalid telemetry gap')
@@ -190,6 +218,29 @@ def validate_batch(events):
     if len(json.dumps(result, separators=(',', ':'), ensure_ascii=True).encode('ascii')) > MAX_BATCH_BYTES:
         raise ValueError('Telemetry batch too large')
     return result
+
+
+def receive_batch(events):
+    # Bound the original wire payload before replacing unfamiliar classification
+    # codes. Invalid non-classification fields still fail strict validation.
+    if not isinstance(events, list) or len(events) > MAX_BATCH_EVENTS:
+        raise ValueError('Invalid telemetry batch')
+    if len(json.dumps(events, separators=(',', ':'), ensure_ascii=True).encode('ascii')) > MAX_BATCH_BYTES:
+        raise ValueError('Telemetry batch too large')
+    normalized = []
+    for event in events:
+        if isinstance(event, dict) and event.get('event_type') == 'situation_classified':
+            dimensions = event.get('dimensions')
+            if isinstance(dimensions, dict):
+                replacements = {
+                    name: UNKNOWN_CLASSIFICATION
+                    for name in EVENT_DIMENSIONS['situation_classified']
+                    if isinstance(dimensions.get(name), str) and dimensions[name] not in DIMENSIONS[name]
+                }
+                if replacements:
+                    event = {**event, 'dimensions': {**dimensions, **replacements}}
+        normalized.append(event)
+    return validate_batch(normalized)
 
 
 def iso_day(timestamp):

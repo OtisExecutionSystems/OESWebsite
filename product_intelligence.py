@@ -6,6 +6,8 @@ import time
 
 from flask import Blueprint, current_app, jsonify, request
 
+from affiliate_registry import AFFILIATE_LINK_TARGETS, GUIDE_ACTIONS
+
 
 bp = Blueprint('product_intelligence', __name__)
 COOKIE = 'oes_product_session'
@@ -19,6 +21,7 @@ CLARIFICATION_REASONS = frozenset({
     'ambiguous_typo', 'high_impact_ambiguity', 'low_confidence'})
 
 EVENT_RULES = {
+    'guide_engagement': frozenset({'guide_action'}),
     'website_session_started': frozenset({'platform', 'language'}),
     'product_card_activated': frozenset({'product_target'}),
     'eyeball_opened': frozenset({'platform', 'language'}),
@@ -26,6 +29,7 @@ EVENT_RULES = {
     'eyeball_message_submitted': frozenset({'language'}),
     'eyeball_language_changed': frozenset({'language'}),
     'external_product_link_activated': frozenset({'product_target'}),
+    'affiliate_link_activated': frozenset({'affiliate_target'}),
     'testflight_link_activated': frozenset({'product_target'}),
     'web_app_link_activated': frozenset({'product_target'}),
     'contact_action_activated': frozenset(),
@@ -84,6 +88,11 @@ class ProductIntelligence:
             raise ValueError('Invalid product event')
         if 'language' in supplied and supplied['language'] not in LANGUAGES:
             raise ValueError('Invalid product event')
+        if 'guide_action' in supplied and (not isinstance(supplied['guide_action'], str)
+                                           or supplied['guide_action'] not in GUIDE_ACTIONS):
+            raise ValueError('Invalid guide action')
+        if 'affiliate_target' in supplied and supplied['affiliate_target'] not in AFFILIATE_LINK_TARGETS:
+            raise ValueError('Invalid affiliate target')
         if 'product_target' in supplied and supplied['product_target'] not in PRODUCTS:
             raise ValueError('Invalid product event')
         if ('clarification_reason' in supplied
@@ -113,6 +122,8 @@ class ProductIntelligence:
             dimensions['destination'] = 'web_app'
         elif event_type == 'external_product_link_activated':
             dimensions['destination'] = 'external_site'
+        elif event_type == 'affiliate_link_activated':
+            dimensions['destination'] = 'affiliate'
         elif event_type == 'contact_action_activated':
             dimensions['destination'] = 'contact'
         self.emit(event_type, outcome='accepted', dimensions=dimensions)
