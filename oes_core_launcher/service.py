@@ -42,7 +42,10 @@ def run():
     if not instance.acquire():
         return
     controller = CoreController(secret_store=WindowsCredentialStore(), poll_seconds=5)
-    retry = revive = 0
+    controller.allow_hosted_start = True
+    retry = 0
+    # Give the native login startup entry time to bind before recovery.
+    revive = time.monotonic() + 35
     delay = 2
     started = 0
     try:

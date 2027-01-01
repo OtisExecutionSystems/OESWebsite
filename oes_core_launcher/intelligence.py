@@ -9,6 +9,27 @@ from worker.intelligence import (MODEL, MODES, MAX_PER_MINUTE, ROUNDING,
     change, connect, transaction, default_path, settings, totals, allowed)
 
 
+def diagnostic(exc):
+    # Never surface request URLs, headers, prompt text or raw provider exceptions.
+    from urllib.error import HTTPError, URLError
+    if isinstance(exc, HTTPError):
+        return f'HTTP {exc.code}'
+    cause = getattr(exc, 'reason', exc)
+    if isinstance(cause, ConnectionRefusedError):
+        return 'Connection refused'
+    if isinstance(cause, TimeoutError):
+        return 'Timed out'
+    if isinstance(exc, URLError):
+        return 'Network unavailable'
+    if str(exc) in {'Ollama model digest mismatch', 'Expected installed Ollama model not found',
+                    'Credential unavailable', 'Unexpected hosted model metadata.',
+                    'Ollama version mismatch', 'Provider excluded by routing mode',
+                    'Local provider disconnected', 'Hosted limit or connection gate',
+                    'Rate limit', 'Hosted request already in flight'}:
+        return str(exc)
+    return 'Provider check failed (' + type(exc).__name__ + ')'
+
+
 def seconds(n):
     return '—' if n is None else f'{n:.2f}s'
 
@@ -45,8 +66,8 @@ def comparison(path, port, provider, model, question):
                             comparison_model=model if provider == 'Ollama' else None)
     try:
         answer = ''.join(e.data['text'] for e in engine.stream(messages) if e.kind == 'delta')
-    except Blocked:
-        return 'Check routing, connection and budget on Usage & routing.', 'Blocked or unavailable'
+    except Blocked as exc:
+        return diagnostic(exc), 'Blocked or unavailable'
     call = engine.calls[-1]
     assert call['provider'] == provider
     speed = call['output'] / call['elapsed'] if call['output'] and call['elapsed'] else 0
@@ -66,6 +87,11 @@ class Intelligence(ttk.Frame):
         self.summary, self.report, self.release = tk.StringVar(), tk.StringVar(), tk.StringVar()
         self.model = tk.StringVar(value='llama3.2:latest')
         self.pending = set()
+        self.enabled = {}
+        self.checking = set()
+        self.next_probe = {}
+        self.details = {}
+        self.last_ping = {}
         bar = ttk.Frame(self)
         bar.pack(fill='x')
         ttk.Label(bar, text='Routing').pack(side='left')
@@ -108,6 +134,8 @@ class Intelligence(ttk.Frame):
                 self.models.bind('<<ComboboxSelected>>', self.reset_local)
             else:
                 ttk.Label(header, text=MODEL, font=('Segoe UI', 10, 'bold')).pack(side='left')
+            self.details[provider] = tk.StringVar()
+            ttk.Label(box, textvariable=self.details[provider], wraplength=320).pack(anchor='w')
             controls = ttk.Frame(box)
             controls.pack(fill='x', pady=4)
             for action in ('Connect', 'Reconnect', 'Disconnect', 'Test connection'):
@@ -134,8 +162,14 @@ class Intelligence(ttk.Frame):
         self.rows.pack(fill='both', expand=True)
         self.poll()
         self.refresh()
+        self.monitor()
+
+    def monitor(self):
         for name in self.status:
-            self.act(name, 'Test connection')
+            if (self.enabled.get(name, True) and name not in self.checking and name not in self.pending
+                    and time.monotonic() >= self.next_probe.get(name, 0)):
+                self.act(name, 'Monitor')
+        self.after(3000, self.monitor)
 
     def diagnostics(self):
         return '\n'.join(v.get() for v in (self.release, self.balance, self.limits, self.summary, self.report))
@@ -170,8 +204,8 @@ class Intelligence(ttk.Frame):
         def run(name):
             try:
                 result = comparison(self.path, self.port, name, model, question)
-            except Exception:
-                result = ('Check the connection and try again.', 'Unavailable')
+            except Exception as exc:
+                result = (diagnostic(exc), 'Unavailable')
             self.results.put(('answer', name, result))
         for name in self.cards:
             self.display(name, '', 'Waiting for provider…')
@@ -184,20 +218,26 @@ class Intelligence(ttk.Frame):
         if action == 'Disconnect':
             if self.path.is_file():
                 change(self.path, **{key:0})
+            self.enabled[provider] = False
+            self.checking.discard(provider)
             self.status[provider].set('Disconnected')
+            self.details[provider].set('Disabled by operator · use Connect to enable')
             return
-        self.status[provider].set('Checking…')
+        self.checking.add(provider)
+        if action != 'Monitor':
+            self.status[provider].set('Checking…')
         def check():
-            names, ok = [], False
+            names, ok, detail = [], False, ''
+            started = time.monotonic()
             try:
                 if provider == 'Ollama':
                     names = installed_models(self.port)
                 if self.path.is_file():
                     connect(self.path, provider, self.port)
                     ok = True
-            except Exception:
-                pass
-            self.results.put((provider,epoch,action,key,ok,names))
+            except Exception as exc:
+                detail = diagnostic(exc)
+            self.results.put((provider,epoch,action,key,ok,names,detail,time.monotonic()-started))
         threading.Thread(target=check,daemon=True).start()
 
     def poll(self):
@@ -211,9 +251,13 @@ class Intelligence(ttk.Frame):
                     for widget in (self.compare, self.models, self.question):
                         widget.state(['!disabled'])
                 continue
-            p,epoch,a,k,ok,names=event
+            p,epoch,a,k,ok,names,detail,elapsed=event
             if self.epoch[p] != epoch:
                 continue
+            self.checking.discard(p)
+            self.next_probe[p] = time.monotonic() + (12 if p == 'Ollama' else 180 if ok else 45)
+            self.last_ping[p] = (f'API {elapsed*1000:.0f} ms' if ok else detail + ' · retry scheduled')
+            self.details[p].set(self.last_ping[p])
             if p == 'Ollama':
                 self.models.configure(values=names)
                 if names and self.model.get() not in names and not self.pending:
@@ -223,11 +267,12 @@ class Intelligence(ttk.Frame):
                 self.status[p].set('No ledger')
                 continue
             try:
-                if a != 'Test connection' and ok:
+                if a in ('Connect', 'Reconnect') and ok:
                     change(self.path, **{k:1})
                 with transaction(self.path) as db:
                     enabled = settings(db)[k]
-                self.status[p].set(('Connected' if enabled else 'Available · disconnected') if ok else 'Unavailable')
+                self.enabled[p] = bool(enabled)
+                self.status[p].set(('Connected' if ok else 'Unavailable') if enabled else 'Disconnected')
             except Exception:
                 self.status[p].set('Ledger unavailable')
         self.after(120,self.poll)
@@ -244,6 +289,20 @@ class Intelligence(ttk.Frame):
                 if db.execute("SELECT 1 FROM sqlite_master WHERE name='project_readings' AND type='table'").fetchone():
                     posted = db.execute('SELECT * FROM project_readings ORDER BY at DESC LIMIT 1').fetchone()
                 rows=db.execute('SELECT * FROM calls ORDER BY id DESC LIMIT 12').fetchall()
+                latest = {p: db.execute('SELECT state,elapsed FROM calls WHERE provider=? ORDER BY id DESC LIMIT 1',
+                                        (p,)).fetchone() for p in self.status}
+            for p, last in latest.items():
+                enabled = bool(s['local_on' if p == 'Ollama' else 'hosted_on'])
+                if enabled and self.enabled.get(p) is False:
+                    self.next_probe[p] = 0
+                self.enabled[p] = enabled
+                if not enabled and p not in self.checking:
+                    self.status[p].set('Disconnected')
+                    self.details[p].set('Disabled by operator or safety gate · use Connect')
+                    continue
+                if p in self.last_ping:
+                    suffix = f" · Last inference {last['state']} {seconds(last['elapsed'])}" if last else ''
+                    self.details[p].set(self.last_ping[p] + suffix)
             date=lambda x:datetime.fromtimestamp(x).strftime('%b %d %Y %H:%M')
             self.mode.set(s['mode'])
             self.summary.set('   |   '.join(f'{p}   {i or 0:,} in / {o or 0:,} out' for p,i,o in usage)
@@ -257,6 +316,10 @@ class Intelligence(ttk.Frame):
             from .service import read_status
             status = read_status()
             route = 'OpenAI primary for eligible turns' if gate=='Enabled' and s['mode']!='Ollama' else 'local only'
+            if s['mode'] == 'OpenAI' and gate != 'Enabled':
+                route = 'Hosted blocked'
+            elif not s['local_on'] and route == 'local only':
+                route = 'No enabled route'
             self.release.set(f'Service {status.worker} · Relay {status.relay} · {route}')
             self.balance.set(f"Est. remaining {usd(max(0,s['credit']-held-ROUNDING))}   ·   expires {date(s['expiry'])}   ·   hosted {gate}")
             self.limits.set(f"{count} hosted calls  |  receipts {usd(spent)}  |  unresolved {usd(held-spent)}  |  {MAX_PER_MINUTE}/min  |  project totals are snapshots")

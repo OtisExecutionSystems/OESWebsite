@@ -78,6 +78,11 @@ def wait_for_ollama(config, starter=start_ollama_application, probe=probe_ollama
     return 'Unavailable'
 
 
+def hosted_start_allowed():
+    from worker.availability import routes
+    return routes()[1]
+
+
 class CoreController:
     def __init__(self, config_loader=LauncherConfig.load, secret_store=None,
                  root=None, popen=subprocess.Popen, callback=None, poll_seconds=10,
@@ -90,6 +95,7 @@ class CoreController:
         self.popen = popen
         self.callback = callback or (lambda status: None)
         self.poll_seconds = poll_seconds
+        self.allow_hosted_start = False
         self.ollama_starter = ollama_starter
         self.readiness_attempts = readiness_attempts
         self.readiness_interval = readiness_interval
@@ -160,25 +166,33 @@ class CoreController:
                 executable = python_path(self.root)
                 if not executable.is_file():
                     raise ValueError('Expected Python environment is missing')
-                ollama = wait_for_ollama(
-                    config,
-                    starter=self.ollama_starter or start_ollama_application,
-                    probe=probe_ollama,
-                    attempts=self.readiness_attempts,
-                    interval=self.readiness_interval,
-                    sleep=self.readiness_sleep)
-                if ollama == 'Unavailable':
-                    self._telemetry('ollama_state', outcome='unavailable',
-                        dimensions={'component':'ollama', 'state':'unavailable'})
-                    raise ValueError('Ollama did not become ready within the startup window')
-                if 'missing' in ollama:
-                    self._telemetry('model_verified', outcome='failure', reason='model_readiness_digest',
-                        dimensions={'component':'model', 'state':'invalid'})
-                    raise ValueError('Required Ollama model or digest is unavailable')
-                self._telemetry('ollama_state', outcome='available',
-                    dimensions={'component':'ollama', 'state':'ready'})
-                self._telemetry('model_verified', outcome='success',
-                    dimensions={'component':'model', 'state':'verified'})
+                # The service supervisor retries local startup independently.
+                # Standalone launchers still require the pinned local model.
+                if self.allow_hosted_start and hosted_start_allowed():
+                    ollama = probe_ollama(config)
+                    verified = ollama.startswith('Available') and 'missing' not in ollama
+                    self._telemetry('ollama_state', outcome='available' if verified else 'unavailable',
+                        dimensions={'component':'ollama', 'state':'ready' if verified else 'unavailable'})
+                else:
+                    ollama = wait_for_ollama(
+                        config,
+                        starter=self.ollama_starter or start_ollama_application,
+                        probe=probe_ollama,
+                        attempts=self.readiness_attempts,
+                        interval=self.readiness_interval,
+                        sleep=self.readiness_sleep)
+                    if ollama == 'Unavailable':
+                        self._telemetry('ollama_state', outcome='unavailable',
+                            dimensions={'component':'ollama', 'state':'unavailable'})
+                        raise ValueError('Ollama did not become ready within the startup window')
+                    if 'missing' in ollama:
+                        self._telemetry('model_verified', outcome='failure', reason='model_readiness_digest',
+                            dimensions={'component':'model', 'state':'invalid'})
+                        raise ValueError('Required Ollama model or digest is unavailable')
+                    self._telemetry('ollama_state', outcome='available',
+                        dimensions={'component':'ollama', 'state':'ready'})
+                    self._telemetry('model_verified', outcome='success',
+                        dimensions={'component':'model', 'state':'verified'})
                 env = os.environ.copy()
                 env.update(config.worker_environment(secret))
                 env['OES_CORE_SUPERVISED'] = '1'

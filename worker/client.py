@@ -244,6 +244,16 @@ class OutboundWorker:
                 raise WorkerFailure('relay_ownership_lease')
             return decode(data)
 
+    def dispatch_ready(self):
+        # The original relay has a single admission bit for its entire outbound
+        # worker. Core monitors the actual local API separately. All per-turn
+        # privacy, credit, digest and replay gates remain in infer/live_draft.
+        if not getattr(self, 'owner_routing', False):
+            return self.model_ready()
+        from .availability import routes
+        local, hosted = routes()
+        return hosted or (local and self.model_ready())
+
     def model_ready(self):
         try:
             started = time.monotonic()
@@ -346,7 +356,10 @@ class OutboundWorker:
         # Refuse oversized prompts; never silently trim authoritative instructions.
         if context_cost(job['messages']) > CONTEXT_BUDGET:
             raise WorkerFailure('context_budget', 'Context budget exceeded')
-        if not self.model_ready():
+        # On a supervised hybrid worker, try the eligible hosted route first.
+        # A local digest check is mandatory immediately before any local dispatch.
+        supervised = getattr(self, 'owner_routing', False)
+        if not supervised and not self.model_ready():
             raise WorkerFailure('model_readiness_digest')
         deadline = time.monotonic() + job['seconds']
         inference_state = 'warm' if self.model_was_loaded else 'cold'
@@ -418,6 +431,11 @@ class OutboundWorker:
                                       duration_ms=int((time.monotonic()-started)*1000))
                 self._telemetry_runtime('last_inference_success', int(time.time()))
                 return
+            if supervised:
+                from .availability import routes
+                if not routes()[0] or not self.model_ready():
+                    raise WorkerFailure('model_readiness_digest')
+                inference_state = 'warm' if self.model_was_loaded else 'cold'
             # An unloaded model may not return HTTP headers until loading completes.
             # The cold allowance is bounded by the existing per-job deadline; after
             # open, reads return to the normal ten-second socket timeout.
@@ -539,7 +557,7 @@ class OutboundWorker:
             while not self.stop.is_set():
                 owner = None
                 try:
-                    self.ready = self.model_ready()
+                    self.ready = self.dispatch_ready()
                     with self.lock:
                         owner = self.owner
                     if owner is None:

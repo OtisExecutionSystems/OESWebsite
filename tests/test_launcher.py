@@ -157,6 +157,24 @@ class LauncherTests(unittest.TestCase):
         starter.assert_called_once_with()
         worker_popen.assert_called_once()
 
+    def test_supervised_hosted_start_during_local_outage(self):
+        worker_popen = Mock(return_value=FakeProcess(['python']))
+        starter = Mock()
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            executable = root/'.venv'/'Scripts'/'python.exe'
+            executable.parent.mkdir(parents=True)
+            executable.touch()
+            controller = self.launcher(root, worker_popen, starter)
+            controller.allow_hosted_start = True
+            with patch('oes_core_launcher.controller.hosted_start_allowed', return_value=True), patch(
+                    'oes_core_launcher.controller.probe_ollama', return_value='Unavailable'):
+                self.assertTrue(controller.start())
+                self.assertEqual(controller.status.ollama, 'Unavailable')
+                controller.close()
+        starter.assert_not_called()
+        worker_popen.assert_called_once()
+
     def test_ollama_never_ready_fails_without_worker(self):
         worker_popen = Mock()
         starter = Mock()
